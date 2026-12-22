@@ -7,6 +7,7 @@ import {
   Repeat2,
   Share,
   BadgeCheck,
+  Bookmark,
 } from "lucide-react";
 import { formatTimeAgo } from "@/lib/utils";
 import Link from "next/link";
@@ -23,18 +24,19 @@ interface Post {
     username: string;
     image: string | null;
     verified?: boolean;
+    premium?: boolean;
   };
   _count?: {
     likes: number;
     comments?: number;
+    reposts?: number;
   };
-  likes?: any[];
   likedByMe?: boolean;
+  repostedByMe?: boolean;
 }
 
 function authorAvatar(author: Post["author"]) {
   if (author.image) {
-    // already /api/avatar/... or data: or https:
     if (
       author.image.startsWith("/api/") ||
       author.image.startsWith("http") ||
@@ -57,7 +59,10 @@ export default function PostCard({
   const router = useRouter();
   const [liked, setLiked] = useState(!!post.likedByMe);
   const [likeCount, setLikeCount] = useState(post._count?.likes ?? 0);
-  const [liking, setLiking] = useState(false);
+  const [reposted, setReposted] = useState(!!post.repostedByMe);
+  const [repostCount, setRepostCount] = useState(post._count?.reposts ?? 0);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -66,13 +71,11 @@ export default function PostCard({
       router.push("/login");
       return;
     }
-    if (liking) return;
-    setLiking(true);
-
-    const nextLiked = !liked;
-    setLiked(nextLiked);
-    setLikeCount((c) => c + (nextLiked ? 1 : -1));
-
+    if (busy) return;
+    setBusy(true);
+    const next = !liked;
+    setLiked(next);
+    setLikeCount((c) => c + (next ? 1 : -1));
     try {
       const res = await fetch("/api/likes", {
         method: "POST",
@@ -85,14 +88,75 @@ export default function PostCard({
         setLikeCount(data.count);
         onUpdate?.();
       } else {
-        setLiked(!nextLiked);
-        setLikeCount((c) => c + (nextLiked ? -1 : 1));
+        setLiked(!next);
+        setLikeCount((c) => c + (next ? -1 : 1));
       }
     } catch {
-      setLiked(!nextLiked);
-      setLikeCount((c) => c + (nextLiked ? -1 : 1));
+      setLiked(!next);
+      setLikeCount((c) => c + (next ? -1 : 1));
     } finally {
-      setLiking(false);
+      setBusy(false);
+    }
+  };
+
+  const handleRepost = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!session) {
+      router.push("/login");
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    const next = !reposted;
+    setReposted(next);
+    setRepostCount((c) => c + (next ? 1 : -1));
+    try {
+      const res = await fetch("/api/reposts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: post.id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setReposted(data.reposted);
+        setRepostCount(data.count);
+        onUpdate?.();
+      } else {
+        setReposted(!next);
+        setRepostCount((c) => c + (next ? -1 : 1));
+      }
+    } catch {
+      setReposted(!next);
+      setRepostCount((c) => c + (next ? -1 : 1));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBookmark = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!session) {
+      router.push("/login");
+      return;
+    }
+    const next = !bookmarked;
+    setBookmarked(next);
+    try {
+      const res = await fetch("/api/bookmarks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: post.id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setBookmarked(data.bookmarked);
+      } else {
+        setBookmarked(!next);
+      }
+    } catch {
+      setBookmarked(!next);
     }
   };
 
@@ -129,6 +193,12 @@ export default function PostCard({
                 strokeWidth={1.5}
               />
             )}
+            {post.author.premium && !post.author.verified && (
+              <BadgeCheck
+                className="w-[18px] h-[18px] text-amber-400 flex-shrink-0 fill-amber-400 stroke-black"
+                strokeWidth={1.5}
+              />
+            )}
             <span className="text-muted truncate">@{post.author.username}</span>
             <span className="text-muted">·</span>
             <span className="text-muted flex-shrink-0">
@@ -154,12 +224,15 @@ export default function PostCard({
               )}
             </button>
             <button
-              onClick={(e) => e.stopPropagation()}
-              className="group flex items-center gap-1 hover:text-green-500 transition-colors"
+              onClick={handleRepost}
+              className={`group flex items-center gap-1 transition-colors ${
+                reposted ? "text-green-500" : "hover:text-green-500"
+              }`}
             >
               <div className="p-2 rounded-full group-hover:bg-green-500/10">
                 <Repeat2 className="w-[18px] h-[18px]" />
               </div>
+              {repostCount > 0 && <span className="text-sm">{repostCount}</span>}
             </button>
             <button
               onClick={handleLike}
@@ -174,6 +247,19 @@ export default function PostCard({
                 />
               </div>
               {likeCount > 0 && <span className="text-sm">{likeCount}</span>}
+            </button>
+            <button
+              onClick={handleBookmark}
+              className={`group flex items-center gap-1 transition-colors ${
+                bookmarked ? "text-primary" : "hover:text-primary"
+              }`}
+            >
+              <div className="p-2 rounded-full group-hover:bg-primary/10">
+                <Bookmark
+                  className="w-[18px] h-[18px]"
+                  fill={bookmarked ? "currentColor" : "none"}
+                />
+              </div>
             </button>
             <button
               onClick={async (e) => {

@@ -10,6 +10,7 @@ import {
   Bookmark,
 } from "lucide-react";
 import { formatTimeAgo } from "@/lib/utils";
+import { RichText } from "@/lib/text";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -207,8 +208,8 @@ export default function PostCard({
             </span>
           </div>
           {post.content?.trim() && (
-            <p className="mt-0.5 text-[15px] whitespace-pre-wrap break-words leading-5">
-              {post.content}
+            <p className="mt-0.5 text-[15px] leading-5">
+              <RichText text={post.content} />
             </p>
           )}
           {post.image && (

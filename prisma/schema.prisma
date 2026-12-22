@@ -46,6 +46,30 @@ model Post {
   reposts   Repost[]
   bookmarks Bookmark[]
   notifications Notification[]
+  hashtags  PostHashtag[]
+}
+
+model Hashtag {
+  id        String   @id @default(cuid())
+  tag       String   @unique // lowercase, no #
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  posts     PostHashtag[]
+
+  @@index([count(sort: Desc)])
+  @@index([tag])
+}
+
+model PostHashtag {
+  id        String  @id @default(cuid())
+  postId    String
+  hashtagId String
+  post      Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  hashtag   Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, hashtagId])
+  @@index([hashtagId])
 }
 
 model Comment {
@@ -105,7 +129,7 @@ model Follow {
 
 model Notification {
   id        String   @id @default(cuid())
-  type      String   // like | follow | comment | repost | system
+  type      String   // like | follow | comment | repost | mention | system
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
   userId    String   // recipient

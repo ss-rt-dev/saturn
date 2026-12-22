@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { linkHashtags, notifyMentions } from "@/lib/hashtags";
 
 const authorSelect = {
   id: true,
@@ -85,6 +86,7 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const { content, image } = body;
+    const authorId = (session.user as any).id as string;
 
     const text = typeof content === "string" ? content.trim() : "";
     if (!text && !image) {
@@ -116,13 +118,21 @@ export async function POST(req: Request) {
       data: {
         content: text || " ",
         image: imageData,
-        authorId: (session.user as any).id,
+        authorId,
       },
       include: {
         author: { select: authorSelect },
         _count: { select: { likes: true, comments: true, reposts: true } },
       },
     });
+
+    // Hashtags + mentions (non-blocking for response shape)
+    try {
+      await linkHashtags(post.id, post.content);
+      await notifyMentions(post.content, authorId, post.id);
+    } catch (e) {
+      console.error("Hashtag/mention processing:", e);
+    }
 
     return NextResponse.json(
       {

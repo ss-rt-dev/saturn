@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ArrowLeft, BadgeCheck, Heart, MessageCircle } from "lucide-react";
 import { formatTimeAgo } from "@/lib/utils";
+import { RichText } from "@/lib/text";
 import Link from "next/link";
 
 export default function PostDetailPage() {
@@ -92,9 +93,9 @@ export default function PostDetailPage() {
   if (!post) {
     return (
       <div className="p-8 text-center text-muted">
-        <p>Post not found.</p>
+        <p>Post nicht gefunden.</p>
         <button onClick={() => router.push("/")} className="text-primary mt-4">
-          Go home
+          Zur Startseite
         </button>
       </div>
     );
@@ -142,7 +143,9 @@ export default function PostDetailPage() {
             <p className="text-muted text-sm">@{post.author.username}</p>
           </div>
         </div>
-        <p className="mt-3 text-xl whitespace-pre-wrap break-words">{post.content}</p>
+        <p className="mt-3 text-xl">
+          <RichText text={post.content} />
+        </p>
         <p className="text-muted text-sm mt-3">{formatTimeAgo(post.createdAt)}</p>
 
         <div className="flex gap-6 mt-3 py-3 border-y border-border text-sm">
@@ -152,7 +155,7 @@ export default function PostDetailPage() {
           </span>
           <span>
             <strong>{post._count?.comments ?? post.comments?.length ?? 0}</strong>{" "}
-            <span className="text-muted">Comments</span>
+            <span className="text-muted">Kommentare</span>
           </span>
         </div>
 
@@ -171,7 +174,6 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      {/* Reply box */}
       {session && (
         <div className="px-4 py-3 border-b border-border flex gap-3">
           <img
@@ -186,7 +188,7 @@ export default function PostDetailPage() {
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Post your reply"
+              placeholder="Schreib eine Antwort"
               className="w-full bg-transparent outline-none resize-none min-h-[60px] text-[15px]"
               maxLength={280}
             />
@@ -196,14 +198,13 @@ export default function PostDetailPage() {
                 disabled={!comment.trim() || submitting}
                 className="bg-primary hover:bg-primary-hover disabled:opacity-50 text-black font-bold px-4 py-1.5 rounded-full text-sm"
               >
-                {submitting ? "Replying..." : "Reply"}
+                {submitting ? "Senden…" : "Antworten"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Comments */}
       {(post.comments || []).map((c: any) => (
         <div key={c.id} className="px-4 py-3 border-b border-border flex gap-3">
           <Link href={`/profile/${c.author.username}`}>
@@ -234,7 +235,9 @@ export default function PostDetailPage() {
               <span className="text-muted">·</span>
               <span className="text-muted">{formatTimeAgo(c.createdAt)}</span>
             </div>
-            <p className="mt-0.5 text-[15px] whitespace-pre-wrap">{c.content}</p>
+            <p className="mt-0.5 text-[15px]">
+              <RichText text={c.content} />
+            </p>
           </div>
         </div>
       ))}

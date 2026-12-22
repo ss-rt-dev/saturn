@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import {
@@ -21,9 +22,32 @@ export default function MobileDrawer({
   onClose: () => void;
 }) {
   const { data: session } = useSession();
-  if (!open || !session?.user) return null;
+  const [following, setFollowing] = useState(0);
+  const [followers, setFollowers] = useState(0);
 
-  const user = session.user as any;
+  const user = session?.user as any;
+
+  useEffect(() => {
+    if (!open || !user?.username) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/users/${user.username}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setFollowing(data.user?._count?.following ?? 0);
+        setFollowers(data.user?._count?.followers ?? 0);
+      } catch {
+        // keep zeros
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, user?.username]);
+
+  if (!open || !session?.user) return null;
 
   const items = [
     { href: `/profile/${user.username}`, icon: User, label: "Profil" },
@@ -74,6 +98,24 @@ export default function MobileDrawer({
               )}
             </p>
             <p className="text-muted text-sm">@{user.username}</p>
+            <div className="flex gap-3 mt-2 text-sm">
+              <Link
+                href={`/profile/${user.username}`}
+                onClick={onClose}
+                className="hover:underline"
+              >
+                <span className="font-bold">{following}</span>{" "}
+                <span className="text-muted">Folge ich</span>
+              </Link>
+              <Link
+                href={`/profile/${user.username}`}
+                onClick={onClose}
+                className="hover:underline"
+              >
+                <span className="font-bold">{followers}</span>{" "}
+                <span className="text-muted">Follower</span>
+              </Link>
+            </div>
           </div>
           <button
             onClick={onClose}

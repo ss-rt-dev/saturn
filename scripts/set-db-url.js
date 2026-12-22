@@ -6,13 +6,15 @@ if (!process.env.DATABASE_URL) {
     process.env.SATURN_POSTGRES_URL_NON_POOLING,
     process.env.POSTGRES_URL,
     process.env.POSTGRES_PRISMA_URL,
+    process.env.POSTGRES_URL_NON_POOLING,
     process.env.DATABASE_URL_UNPOOLED,
+    process.env.NEON_DATABASE_URL,
   ].filter(Boolean);
 
   if (candidates.length > 0) {
     process.env.DATABASE_URL = candidates[0];
-    console.log("DATABASE_URL set from integration env var");
+    console.log("DATABASE_URL set from:", Object.keys(process.env).find((k) => process.env[k] === candidates[0]));
   } else {
-    console.warn("Warning: No DATABASE_URL or SATURN_POSTGRES_URL found");
+    console.warn("Warning: No DATABASE_URL or Postgres env var found");
   }
 }

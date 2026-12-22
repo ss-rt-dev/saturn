@@ -51,13 +51,13 @@ model Post {
 
 model Hashtag {
   id        String   @id @default(cuid())
-  tag       String   @unique // lowercase, no #
+  tag       String   @unique
   count     Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   posts     PostHashtag[]
 
-  @@index([count(sort: Desc)])
+  @@index([count])
   @@index([tag])
 }
 
@@ -129,11 +129,11 @@ model Follow {
 
 model Notification {
   id        String   @id @default(cuid())
-  type      String   // like | follow | comment | repost | mention | system
+  type      String
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
-  userId    String   // recipient
-  actorId   String?  // who did it
+  userId    String
+  actorId   String?
   postId    String?
   message   String?
   user      User     @relation("notif_to", fields: [userId], references: [id], onDelete: Cascade)

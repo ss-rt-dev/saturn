@@ -1,16 +1,26 @@
 import { PrismaClient } from "@prisma/client";
 
-// Vercel Neon/Postgres integration uses SATURN_POSTGRES_URL
-if (!process.env.DATABASE_URL && process.env.SATURN_POSTGRES_URL) {
-  process.env.DATABASE_URL = process.env.SATURN_POSTGRES_URL;
+// Map common Vercel / Neon env names → DATABASE_URL before Prisma boots
+function resolveDatabaseUrl() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const candidates = [
+    process.env.SATURN_POSTGRES_URL,
+    process.env.SATURN_POSTGRES_PRISMA_URL,
+    process.env.SATURN_POSTGRES_URL_NON_POOLING,
+    process.env.POSTGRES_URL,
+    process.env.POSTGRES_PRISMA_URL,
+    process.env.POSTGRES_URL_NON_POOLING,
+    process.env.DATABASE_URL_UNPOOLED,
+    process.env.NEON_DATABASE_URL,
+  ].filter(Boolean) as string[];
+  if (candidates[0]) {
+    process.env.DATABASE_URL = candidates[0];
+    return candidates[0];
+  }
+  return undefined;
 }
-// Fallback: unpooled connection if pooled is missing
-if (!process.env.DATABASE_URL && process.env.SATURN_POSTGRES_URL_NON_POOLING) {
-  process.env.DATABASE_URL = process.env.SATURN_POSTGRES_URL_NON_POOLING;
-}
-if (!process.env.DATABASE_URL && process.env.SATURN_PGHOST_UNPOOLED) {
-  // reconstruct if only parts exist - skip, prefer full URL
-}
+
+resolveDatabaseUrl();
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;

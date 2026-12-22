@@ -23,6 +23,7 @@ export async function GET(
         bio: true,
         verified: true,
         createdAt: true,
+        updatedAt: true,
         _count: {
           select: {
             followers: true,
@@ -60,6 +61,7 @@ export async function GET(
             username: true,
             image: true,
             verified: true,
+            updatedAt: true,
           },
         },
         likes: true,
@@ -69,13 +71,39 @@ export async function GET(
       take: 50,
     });
 
+    const t = user.updatedAt.getTime();
     const postsWithLiked = posts.map((p) => ({
-      ...p,
+      id: p.id,
+      content: p.content,
+      createdAt: p.createdAt,
+      author: {
+        id: p.author.id,
+        name: p.author.name,
+        username: p.author.username,
+        verified: p.author.verified,
+        image: p.author.image
+          ? `/api/avatar/${p.author.username}?t=${p.author.updatedAt.getTime()}`
+          : null,
+      },
+      _count: p._count,
       likedByMe: meId ? p.likes.some((l) => l.userId === meId) : false,
     }));
 
     return NextResponse.json({
-      user: { ...user, isFollowing, isMe: meId === user.id },
+      user: {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        // flags + short URLs — no base64 in JSON
+        image: user.image ? `/api/avatar/${user.username}?t=${t}` : null,
+        banner: user.banner ? `/api/banner/${user.username}?t=${t}` : null,
+        bio: user.bio,
+        verified: user.verified,
+        createdAt: user.createdAt,
+        _count: user._count,
+        isFollowing,
+        isMe: meId === user.id,
+      },
       posts: postsWithLiked,
     });
   } catch (error) {

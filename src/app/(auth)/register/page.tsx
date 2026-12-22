@@ -43,7 +43,6 @@ export default function RegisterPage() {
       if (signInRes?.error) {
         router.push("/login");
       } else {
-        // Go to onboarding instead of home
         router.push("/onboarding");
         router.refresh();
       }
@@ -56,18 +55,12 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex">
       <div className="hidden lg:flex flex-1 items-center justify-center bg-black">
-        <svg viewBox="0 0 24 24" className="w-72 h-72 text-white" fill="currentColor">
-          <circle cx="12" cy="12" r="5" />
-          <ellipse cx="12" cy="12" rx="10" ry="3.5" fill="none" stroke="currentColor" strokeWidth="1.2" transform="rotate(-20 12 12)" />
-        </svg>
+        <img src="/assets/logo.svg" alt="Saturn" className="w-72 h-72" />
       </div>
 
       <div className="flex-1 flex flex-col justify-center px-6 sm:px-16 lg:px-24 max-w-xl mx-auto w-full">
         <div className="lg:hidden mb-8">
-          <svg viewBox="0 0 24 24" className="w-10 h-10 text-white" fill="currentColor">
-            <circle cx="12" cy="12" r="5" />
-            <ellipse cx="12" cy="12" rx="10" ry="3.5" fill="none" stroke="currentColor" strokeWidth="1.5" transform="rotate(-20 12 12)" />
-          </svg>
+          <img src="/assets/logo-white.svg" alt="Saturn" className="w-10 h-10" />
         </div>
 
         <h1 className="text-3xl sm:text-5xl font-bold mb-8 tracking-tight">Join Saturn today</h1>
@@ -80,7 +73,7 @@ export default function RegisterPage() {
           <input type="text" placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} required className="w-full bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary transition-colors" />
           <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary transition-colors" />
           <input type="password" placeholder="Password (min 6 characters)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} className="w-full bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary transition-colors" />
-          <button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary-hover text-white font-bold py-3 rounded-full transition-colors disabled:opacity-50">
+          <button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary-hover text-black font-bold py-3 rounded-full transition-colors disabled:opacity-50">
             {loading ? "Creating account..." : "Create account"}
           </button>
         </form>

@@ -7,6 +7,13 @@ import { ArrowLeft, BadgeCheck, CalendarDays } from "lucide-react";
 import PostCard from "@/components/PostCard";
 import Link from "next/link";
 
+function avatarUrl(username: string, hasImage: boolean, bust?: number) {
+  if (!hasImage) {
+    return `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
+  }
+  return `/api/avatar/${username}?t=${bust || Date.now()}`;
+}
+
 export default function UserProfilePage() {
   const { username } = useParams<{ username: string }>();
   const router = useRouter();
@@ -16,6 +23,7 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true);
   const [following, setFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
+  const [bust, setBust] = useState(Date.now());
 
   const load = async () => {
     try {
@@ -25,6 +33,7 @@ export default function UserProfilePage() {
         setUser(data.user);
         setPosts(data.posts);
         setFollowing(!!data.user.isFollowing);
+        setBust(Date.now());
       } else {
         setUser(null);
       }
@@ -89,13 +98,16 @@ export default function UserProfilePage() {
   if (!user) {
     return (
       <div className="p-8 text-center">
-        <p className="text-xl font-bold">This account doesn't exist</p>
+        <p className="text-xl font-bold">Dieser Account existiert nicht</p>
         <button onClick={() => router.push("/")} className="text-primary mt-4">
-          Go home
+          Zur Startseite
         </button>
       </div>
     );
   }
+
+  const hasImage = !!user.image;
+  const hasBanner = !!user.banner;
 
   return (
     <div>
@@ -108,24 +120,21 @@ export default function UserProfilePage() {
         </button>
         <div>
           <h1 className="font-bold text-lg leading-tight">{user.name}</h1>
-          <p className="text-muted text-xs">{user._count.posts} posts</p>
+          <p className="text-muted text-xs">{user._count.posts} Posts</p>
         </div>
       </div>
 
       <div className="h-32 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40 relative overflow-hidden">
-        {user.banner && (
+        {hasBanner && (
           <img
-            src={user.banner}
+            src={`/api/banner/${user.username}?t=${bust}`}
             alt=""
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
         <div className="absolute -bottom-12 left-4 z-10">
           <img
-            src={
-              user.image ||
-              `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`
-            }
+            src={avatarUrl(user.username, hasImage, bust)}
             alt=""
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-background bg-gray-800 object-cover"
           />
@@ -139,7 +148,7 @@ export default function UserProfilePage() {
               href="/settings/profile"
               className="border border-border rounded-full px-4 py-1.5 font-bold text-sm hover:bg-white/10 transition-colors"
             >
-              Edit profile
+              Profil bearbeiten
             </Link>
           ) : (
             <button
@@ -151,7 +160,7 @@ export default function UserProfilePage() {
                   : "bg-white text-black hover:bg-gray-200"
               }`}
             >
-              {following ? "Following" : "Follow"}
+              {following ? "Folge ich" : "Folgen"}
             </button>
           )}
         </div>
@@ -171,8 +180,8 @@ export default function UserProfilePage() {
         <div className="flex items-center gap-1 text-muted text-sm mt-3">
           <CalendarDays className="w-4 h-4" />
           <span>
-            Joined{" "}
-            {new Date(user.createdAt).toLocaleDateString("en-US", {
+            Beigetreten{" "}
+            {new Date(user.createdAt).toLocaleDateString("de-DE", {
               month: "long",
               year: "numeric",
             })}
@@ -182,11 +191,11 @@ export default function UserProfilePage() {
         <div className="flex gap-4 mt-3 text-sm">
           <span>
             <strong>{user._count.following}</strong>{" "}
-            <span className="text-muted">Following</span>
+            <span className="text-muted">Folge ich</span>
           </span>
           <span>
             <strong>{user._count.followers}</strong>{" "}
-            <span className="text-muted">Followers</span>
+            <span className="text-muted">Follower</span>
           </span>
         </div>
       </div>
@@ -200,7 +209,7 @@ export default function UserProfilePage() {
 
       {posts.length === 0 ? (
         <div className="text-center py-16 text-muted px-4">
-          <p className="text-xl font-bold mb-2 text-foreground">No posts yet</p>
+          <p className="text-xl font-bold mb-2 text-foreground">Noch keine Posts</p>
         </div>
       ) : (
         posts.map((post) => (

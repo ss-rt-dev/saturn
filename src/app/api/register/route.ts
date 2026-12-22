@@ -21,6 +21,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!process.env.DATABASE_URL) {
+      return NextResponse.json(
+        { error: "Database not configured. Set DATABASE_URL in Vercel env vars." },
+        { status: 500 }
+      );
+    }
+
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [{ email }, { username }],
@@ -57,10 +64,31 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
-  } catch (error) {
+  } catch (error: any) {
     console.error("Registration error:", error);
+
+    // Prisma connection / table errors
+    if (error?.code === "P1001" || error?.code === "P1000") {
+      return NextResponse.json(
+        { error: "Cannot connect to database. Check DATABASE_URL." },
+        { status: 500 }
+      );
+    }
+    if (error?.code === "P2021" || error?.message?.includes("does not exist")) {
+      return NextResponse.json(
+        { error: "Database tables missing. Run: npx prisma db push" },
+        { status: 500 }
+      );
+    }
+    if (error?.code === "P2002") {
+      return NextResponse.json(
+        { error: "Email or username already exists" },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json(
-      { error: "Something went wrong" },
+      { error: error?.message || "Something went wrong" },
       { status: 500 }
     );
   }

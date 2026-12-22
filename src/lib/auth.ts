@@ -37,13 +37,17 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials");
         }
 
-        // Do NOT put large base64 images into the JWT/cookie
+        // Never put large base64 images into the JWT
         return {
           id: user.id,
           email: user.email,
           name: user.name,
           username: user.username,
           verified: user.verified,
+          // short URL instead of data URL
+          image: user.image
+            ? `/api/avatar/${user.username}?t=${user.updatedAt.getTime()}`
+            : null,
         };
       },
     }),
@@ -55,10 +59,9 @@ export const authOptions: NextAuthOptions = {
         token.username = (user as any).username;
         token.verified = (user as any).verified;
         token.name = user.name;
+        token.picture = user.image; // short /api/avatar/... URL
       }
 
-      // After profile edit, refresh name/username/verified from DB
-      // (images are loaded in the session callback — never stored in JWT)
       if (trigger === "update" && token.id) {
         try {
           const dbUser = await prisma.user.findUnique({
@@ -67,12 +70,17 @@ export const authOptions: NextAuthOptions = {
               name: true,
               username: true,
               verified: true,
+              image: true,
+              updatedAt: true,
             },
           });
           if (dbUser) {
             token.name = dbUser.name;
             token.username = dbUser.username;
             token.verified = dbUser.verified;
+            token.picture = dbUser.image
+              ? `/api/avatar/${dbUser.username}?t=${dbUser.updatedAt.getTime()}`
+              : null;
           }
         } catch {
           // ignore
@@ -87,22 +95,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).username = token.username;
         (session.user as any).verified = token.verified;
         session.user.name = (token.name as string) || session.user.name;
-
-        // Always load image from DB so uploads persist (JWT is too small for base64)
-        try {
-          const dbUser = await prisma.user.findUnique({
-            where: { id: token.id as string },
-            select: { image: true, name: true, username: true, verified: true },
-          });
-          if (dbUser) {
-            session.user.image = dbUser.image;
-            session.user.name = dbUser.name || session.user.name;
-            (session.user as any).username = dbUser.username;
-            (session.user as any).verified = dbUser.verified;
-          }
-        } catch {
-          // keep token values
-        }
+        // short URL only — never embed base64
+        session.user.image = (token.picture as string) || null;
       }
       return session;
     },

@@ -7,6 +7,7 @@ import {
   Bookmark,
   LogOut,
   Settings,
+  Shield,
   User,
   Users,
   X,
@@ -32,6 +33,14 @@ export default function MobileDrawer({
     { href: "/settings/profile", icon: Settings, label: "Einstellungen" },
   ];
 
+  if (user.isAdmin) {
+    items.splice(1, 0, {
+      href: "/admin",
+      icon: Shield,
+      label: "Admin",
+    });
+  }
+
   return (
     <div className="fixed inset-0 z-[60] md:hidden">
       <button
@@ -39,7 +48,7 @@ export default function MobileDrawer({
         onClick={onClose}
         aria-label="Schließen"
       />
-      <aside className="absolute left-0 top-0 bottom-0 w-[80%] max-w-xs bg-background border-r border-border overflow-y-auto animate-in slide-in-from-left">
+      <aside className="absolute left-0 top-0 bottom-0 w-[80%] max-w-xs bg-background border-r border-border overflow-y-auto">
         <div className="p-4 flex items-start justify-between">
           <div>
             <img
@@ -50,7 +59,7 @@ export default function MobileDrawer({
               alt=""
               className="w-12 h-12 rounded-full object-cover bg-gray-800"
             />
-            <p className="font-bold mt-3 flex items-center gap-1">
+            <p className="font-bold mt-3 flex items-center gap-1 flex-wrap">
               {user.name}
               {user.verified && (
                 <BadgeCheck
@@ -58,18 +67,13 @@ export default function MobileDrawer({
                   strokeWidth={1.5}
                 />
               )}
+              {user.premium && (
+                <span className="text-[10px] bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded-full font-bold">
+                  PREMIUM
+                </span>
+              )}
             </p>
             <p className="text-muted text-sm">@{user.username}</p>
-            <div className="flex gap-4 mt-2 text-sm">
-              <span>
-                <strong>0</strong>{" "}
-                <span className="text-muted">Folge ich</span>
-              </span>
-              <span>
-                <strong>0</strong>{" "}
-                <span className="text-muted">Follower</span>
-              </span>
-            </div>
           </div>
           <button
             onClick={onClose}

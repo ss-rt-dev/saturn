@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -12,19 +13,20 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [setupMsg, setSetupMsg] = useState("");
   const router = useRouter();
+  const { t } = useI18n();
 
   const runSetup = async () => {
-    setSetupMsg("Setup läuft…");
+    setSetupMsg("…");
     try {
       const res = await fetch("/api/setup");
       const data = await res.json().catch(() => ({}));
       if (data.ok) {
-        setSetupMsg(`OK – ${data.users} User in der DB`);
+        setSetupMsg(`OK – ${data.users}`);
       } else {
-        setSetupMsg(data.hint || data.error || "Setup fehlgeschlagen");
+        setSetupMsg(data.hint || data.error || "Error");
       }
     } catch {
-      setSetupMsg("Setup nicht erreichbar");
+      setSetupMsg("Error");
     }
   };
 
@@ -40,7 +42,7 @@ export default function LoginPage() {
     });
 
     if (res?.error) {
-      setError("Ungültige E-Mail/Username oder Passwort");
+      setError(t("invalidCredentials"));
       setLoading(false);
     } else {
       router.push("/");
@@ -51,18 +53,18 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex bg-black text-white">
       <div className="hidden lg:flex flex-1 items-center justify-center border-r border-border">
-        <img src="/assets/logo-white.svg" alt="Saturn" className="w-64 h-64" />
+        <img src="/assets/logo.svg" alt="Saturn" className="w-64 h-64" />
       </div>
 
       <div className="flex-1 flex flex-col justify-center px-6 sm:px-16 lg:px-24 max-w-xl mx-auto w-full">
         <div className="lg:hidden mb-8">
-          <img src="/assets/logo-white.svg" alt="Saturn" className="w-10 h-10" />
+          <img src="/assets/logo.svg" alt="Saturn" className="w-10 h-10" />
         </div>
 
         <h1 className="text-4xl sm:text-5xl font-bold mb-8 tracking-tight">
-          Happening now
+          {t("happeningNow")}
         </h1>
-        <h2 className="text-2xl font-bold mb-8">Sign in to Saturn</h2>
+        <h2 className="text-2xl font-bold mb-8">{t("signInToSaturn")}</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4 max-w-xs w-full">
           {error && (
@@ -72,7 +74,7 @@ export default function LoginPage() {
           )}
           <input
             type="text"
-            placeholder="Email or username"
+            placeholder={t("emailOrUsername")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -80,14 +82,14 @@ export default function LoginPage() {
           />
           <input
             type="password"
-            placeholder="Password"
+            placeholder={t("password")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             className="w-full glass-input rounded-md px-3 py-3 outline-none"
           />
           <button type="submit" disabled={loading} className="w-full btn-primary py-3">
-            {loading ? "Signing in..." : "Sign in"}
+            {loading ? t("signingIn") : t("signIn")}
           </button>
         </form>
 
@@ -96,16 +98,16 @@ export default function LoginPage() {
           onClick={runSetup}
           className="mt-6 text-sm text-muted hover:text-white transition-colors text-left max-w-xs"
         >
-          Datenbank vorbereiten
+          {t("prepareDb")}
         </button>
         {setupMsg && (
           <p className="mt-2 text-xs text-muted max-w-xs whitespace-pre-wrap">{setupMsg}</p>
         )}
 
         <p className="mt-8 text-muted">
-          Don't have an account?{" "}
+          {t("noAccount")}{" "}
           <Link href="/register" className="text-white underline underline-offset-2">
-            Sign up
+            {t("signUp")}
           </Link>
         </p>
       </div>

@@ -6,10 +6,7 @@ export const metadata: Metadata = {
   title: "Saturn",
   description: "What's happening on Saturn",
   icons: {
-    icon: [
-      { url: "/assets/logo.svg", type: "image/svg+xml" },
-      { url: "/assets/logo-white.svg", type: "image/svg+xml" },
-    ],
+    icon: [{ url: "/assets/logo.svg", type: "image/svg+xml" }],
     apple: "/assets/logo.svg",
     shortcut: "/assets/logo.svg",
   },
@@ -22,7 +19,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <body className="antialiased">
+      <head>
+        <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/assets/logo.svg" />
+      </head>
+      <body className="antialiased bg-black text-white">
         <Providers>{children}</Providers>
       </body>
     </html>

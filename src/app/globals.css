@@ -7,8 +7,9 @@
   --foreground: #e7e9ea;
   --muted: #71767b;
   --border: #2f3336;
-  --primary: #1d9bf0;
-  --primary-hover: #1a8cd8;
+  /* Saturn gold accent */
+  --primary: #e8a317;
+  --primary-hover: #d4920f;
   --card: #16181c;
   --hover: #080808;
 }

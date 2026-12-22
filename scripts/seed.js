@@ -1,7 +1,6 @@
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 
-// Map Vercel Neon vars
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL =
     process.env.SATURN_POSTGRES_URL ||
@@ -17,26 +16,29 @@ async function main() {
   const username = "saturn";
   const password = "Jopo23%?06";
   const name = "Saturn";
+  const image =
+    "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=e8a317";
 
-  const existing = await prisma.user.findFirst({
+  let user = await prisma.user.findFirst({
     where: { OR: [{ email }, { username }] },
   });
 
-  if (existing) {
-    await prisma.user.update({
-      where: { id: existing.id },
+  if (user) {
+    user = await prisma.user.update({
+      where: { id: user.id },
       data: {
         verified: true,
         name,
         username,
         email,
         password: await bcrypt.hash(password, 12),
-        image: "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=1d9bf0",
+        image,
+        bio: "Official Saturn account. What's happening on Saturn.",
       },
     });
     console.log("Updated official @saturn account (verified)");
   } else {
-    await prisma.user.create({
+    user = await prisma.user.create({
       data: {
         name,
         username,
@@ -44,17 +46,31 @@ async function main() {
         password: await bcrypt.hash(password, 12),
         verified: true,
         bio: "Official Saturn account. What's happening on Saturn.",
-        image: "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=1d9bf0",
+        image,
       },
     });
     console.log("Created official @saturn account (verified)");
+  }
+
+  const existingPost = await prisma.post.findFirst({
+    where: { authorId: user.id },
+  });
+
+  if (!existingPost) {
+    await prisma.post.create({
+      data: {
+        content:
+          "Welcome to Saturn 🪐 The rings are open. Post something, follow people, and explore.",
+        authorId: user.id,
+      },
+    });
+    console.log("Created welcome post");
   }
 }
 
 main()
   .catch((e) => {
     console.error("Seed error:", e.message);
-    // Don't fail the build if seed fails
     process.exit(0);
   })
   .finally(() => prisma.$disconnect());

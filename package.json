@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/set-db-url.js && prisma generate && prisma db push --skip-generate && next build",
+    "build": "sh -c 'export DATABASE_URL=\"${DATABASE_URL:-${SATURN_POSTGRES_URL:-${POSTGRES_URL:-}}}\"; prisma generate && prisma db push --skip-generate && next build'",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",

@@ -10,16 +10,6 @@ import MobileDrawer from "@/components/MobileDrawer";
 
 const TABS = ["Entdecken", "Trends", "Nachrichten", "Sport"] as const;
 
-const trends = [
-  { cat: "Technik · Trends", title: "Claude", posts: "212K Posts" },
-  { cat: "Politik · Trends", title: "Israel", posts: "335K Posts" },
-  { cat: "Politik · Trends", title: "China", posts: "234K Posts" },
-  { cat: "Politik · Trends", title: "Iran", posts: "158K Posts" },
-  { cat: "Trend in Luxemburg", title: "Christmas", posts: "1,91M Posts" },
-  { cat: "Gaming · Trends", title: "Xbox", posts: "42,1K Posts" },
-  { cat: "Technik · Trends", title: "Saturn", posts: "12,8K Posts" },
-];
-
 export default function ExplorePage() {
   const { status } = useSession();
   const router = useRouter();
@@ -27,6 +17,8 @@ export default function ExplorePage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Entdecken");
   const [users, setUsers] = useState<any[]>([]);
   const [posts, setPosts] = useState<any[]>([]);
+  const [hashtags, setHashtags] = useState<any[]>([]);
+  const [trending, setTrending] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -36,9 +28,17 @@ export default function ExplorePage() {
   }, [status, router]);
 
   useEffect(() => {
+    fetch("/api/hashtags/trending")
+      .then((r) => r.json())
+      .then((d) => setTrending(d.tags || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!q.trim()) {
       setUsers([]);
       setPosts([]);
+      setHashtags([]);
       setSearched(false);
       return;
     }
@@ -50,6 +50,7 @@ export default function ExplorePage() {
           const data = await res.json();
           setUsers(data.users || []);
           setPosts(data.posts || []);
+          setHashtags(data.hashtags || []);
           setSearched(true);
         }
       } catch (e) {
@@ -64,10 +65,16 @@ export default function ExplorePage() {
   if (status !== "authenticated") {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
+        <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent" />
       </div>
     );
   }
+
+  const formatCount = (n: number) => {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",")} Mio. Posts`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(".", ",")} Tsd. Posts`;
+    return `${n} Posts`;
+  };
 
   return (
     <div>
@@ -84,7 +91,7 @@ export default function ExplorePage() {
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Suche"
+              placeholder="Suche Personen, Posts, #Hashtags"
               className="w-full bg-card rounded-full py-2.5 pl-10 pr-4 text-[15px] outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -119,6 +126,23 @@ export default function ExplorePage() {
 
       {!searching && searched && (
         <>
+          {hashtags.length > 0 && (
+            <div className="border-b border-border">
+              <h2 className="font-bold text-lg px-4 py-3">Hashtags</h2>
+              {hashtags.map((h) => (
+                <Link
+                  key={h.tag}
+                  href={`/hashtag/${encodeURIComponent(h.tag)}`}
+                  className="flex items-center justify-between px-4 py-3 hover:bg-white/5"
+                >
+                  <div>
+                    <p className="font-bold text-primary">#{h.tag}</p>
+                    <p className="text-muted text-xs">{formatCount(h.count)}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
           {users.length > 0 && (
             <div className="border-b border-border">
               <h2 className="font-bold text-lg px-4 py-3">Personen</h2>
@@ -155,7 +179,7 @@ export default function ExplorePage() {
           {posts.map((p) => (
             <PostCard key={p.id} post={p} />
           ))}
-          {users.length === 0 && posts.length === 0 && (
+          {users.length === 0 && posts.length === 0 && hashtags.length === 0 && (
             <div className="text-center py-16 text-muted px-4">
               <p className="font-bold text-lg text-foreground">
                 Keine Ergebnisse für „{q}“
@@ -165,51 +189,28 @@ export default function ExplorePage() {
         </>
       )}
 
-      {!searched && !searching && tab === "Trends" && (
+      {!searched && !searching && (tab === "Trends" || tab === "Entdecken") && (
         <>
-          <div className="mx-3 mt-3 rounded-2xl overflow-hidden relative h-36 bg-gradient-to-br from-blue-900 to-black">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_#1d4ed8_0%,_transparent_70%)]" />
-            <div className="relative p-4 h-full flex flex-col justify-end">
-              <p className="font-bold text-xl">Globale Trends</p>
-              <p className="text-sm text-white/80">Die beliebtesten Beiträge</p>
-              <button className="mt-2 self-start border border-white/40 rounded-full px-4 py-1 text-sm font-bold">
-                Erkunden
-              </button>
-            </div>
-          </div>
-          <h2 className="font-bold text-xl px-4 pt-4 pb-1">Trends heute</h2>
-          {trends.map((t, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setQ(t.title)}
-              className="w-full text-left px-4 py-3 hover:bg-white/5 border-b border-border/40"
-            >
-              <p className="text-muted text-xs">
-                {i + 1} · {t.cat}
-              </p>
-              <p className="font-bold text-[15px]">{t.title}</p>
-              <p className="text-muted text-xs">{t.posts}</p>
-            </button>
-          ))}
-        </>
-      )}
-
-      {!searched && !searching && tab === "Entdecken" && (
-        <>
-          <h2 className="font-bold text-xl px-4 pt-4 pb-1">Trends für dich</h2>
-          {trends.map((t, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setQ(t.title)}
-              className="w-full text-left px-4 py-3 hover:bg-white/5 border-b border-border/40"
-            >
-              <p className="text-muted text-xs">{t.cat}</p>
-              <p className="font-bold text-[15px]">{t.title}</p>
-              <p className="text-muted text-xs">{t.posts}</p>
-            </button>
-          ))}
+          <h2 className="font-bold text-xl px-4 pt-4 pb-1">
+            {tab === "Trends" ? "Trends heute" : "Trends für dich"}
+          </h2>
+          {trending.length === 0 ? (
+            <p className="text-muted px-4 py-8 text-sm">
+              Noch keine Hashtags – poste mit #deinTag.
+            </p>
+          ) : (
+            trending.map((t, i) => (
+              <Link
+                key={t.tag}
+                href={`/hashtag/${encodeURIComponent(t.tag)}`}
+                className="block w-full text-left px-4 py-3 hover:bg-white/5 border-b border-border/40"
+              >
+                <p className="text-muted text-xs">{i + 1} · Hashtag</p>
+                <p className="font-bold text-[15px] text-primary">#{t.tag}</p>
+                <p className="text-muted text-xs">{formatCount(t.count)}</p>
+              </Link>
+            ))
+          )}
         </>
       )}
 

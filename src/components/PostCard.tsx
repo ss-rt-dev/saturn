@@ -32,6 +32,20 @@ interface Post {
   likedByMe?: boolean;
 }
 
+function authorAvatar(author: Post["author"]) {
+  if (author.image) {
+    // already /api/avatar/... or data: or https:
+    if (
+      author.image.startsWith("/api/") ||
+      author.image.startsWith("http") ||
+      author.image.startsWith("data:")
+    ) {
+      return author.image;
+    }
+  }
+  return `https://api.dicebear.com/7.x/avataaars/svg?seed=${author.username}`;
+}
+
 export default function PostCard({
   post,
   onUpdate,
@@ -55,7 +69,6 @@ export default function PostCard({
     if (liking) return;
     setLiking(true);
 
-    // optimistic
     const nextLiked = !liked;
     setLiked(nextLiked);
     setLikeCount((c) => c + (nextLiked ? 1 : -1));
@@ -96,12 +109,9 @@ export default function PostCard({
           onClick={(e) => e.stopPropagation()}
         >
           <img
-            src={
-              post.author.image ||
-              `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author.username}`
-            }
+            src={authorAvatar(post.author)}
             alt={post.author.name || post.author.username}
-            className="w-10 h-10 rounded-full bg-gray-800 flex-shrink-0"
+            className="w-10 h-10 rounded-full bg-gray-800 flex-shrink-0 object-cover"
           />
         </Link>
         <div className="flex-1 min-w-0">

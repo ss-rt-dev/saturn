@@ -15,6 +15,7 @@ model User {
   password      String
   image         String?
   bio           String?
+  verified      Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   posts         Post[]

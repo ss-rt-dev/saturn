@@ -1,8 +1,17 @@
 "use client";
 
-import { Heart, MessageCircle, Repeat2, Share, BarChart2, BadgeCheck } from "lucide-react";
+import { useState } from "react";
+import {
+  Heart,
+  MessageCircle,
+  Repeat2,
+  Share,
+  BadgeCheck,
+} from "lucide-react";
 import { formatTimeAgo } from "@/lib/utils";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 interface Post {
   id: string;
@@ -17,15 +26,75 @@ interface Post {
   };
   _count?: {
     likes: number;
+    comments?: number;
   };
   likes?: any[];
+  likedByMe?: boolean;
 }
 
-export default function PostCard({ post }: { post: Post }) {
+export default function PostCard({
+  post,
+  onUpdate,
+}: {
+  post: Post;
+  onUpdate?: () => void;
+}) {
+  const { data: session } = useSession();
+  const router = useRouter();
+  const [liked, setLiked] = useState(!!post.likedByMe);
+  const [likeCount, setLikeCount] = useState(post._count?.likes ?? 0);
+  const [liking, setLiking] = useState(false);
+
+  const handleLike = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!session) {
+      router.push("/login");
+      return;
+    }
+    if (liking) return;
+    setLiking(true);
+
+    // optimistic
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikeCount((c) => c + (nextLiked ? 1 : -1));
+
+    try {
+      const res = await fetch("/api/likes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: post.id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setLiked(data.liked);
+        setLikeCount(data.count);
+        onUpdate?.();
+      } else {
+        setLiked(!nextLiked);
+        setLikeCount((c) => c + (nextLiked ? -1 : 1));
+      }
+    } catch {
+      setLiked(!nextLiked);
+      setLikeCount((c) => c + (nextLiked ? -1 : 1));
+    } finally {
+      setLiking(false);
+    }
+  };
+
+  const goToPost = () => router.push(`/post/${post.id}`);
+
   return (
-    <article className="border-b border-border px-4 py-3 hover:bg-white/[0.03] transition-colors cursor-pointer">
+    <article
+      onClick={goToPost}
+      className="border-b border-border px-4 py-3 hover:bg-white/[0.03] transition-colors cursor-pointer"
+    >
       <div className="flex gap-3">
-        <Link href={`/profile/${post.author.username}`}>
+        <Link
+          href={`/profile/${post.author.username}`}
+          onClick={(e) => e.stopPropagation()}
+        >
           <img
             src={
               post.author.image ||
@@ -36,19 +105,21 @@ export default function PostCard({ post }: { post: Post }) {
           />
         </Link>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1 text-[15px]">
+          <div className="flex items-center gap-1 text-[15px] flex-wrap">
             <Link
               href={`/profile/${post.author.username}`}
+              onClick={(e) => e.stopPropagation()}
               className="font-bold hover:underline truncate"
             >
               {post.author.name}
             </Link>
             {post.author.verified && (
-              <BadgeCheck className="w-[18px] h-[18px] text-primary flex-shrink-0 fill-primary stroke-black" strokeWidth={1.5} />
+              <BadgeCheck
+                className="w-[18px] h-[18px] text-primary flex-shrink-0 fill-primary stroke-black"
+                strokeWidth={1.5}
+              />
             )}
-            <span className="text-muted truncate">
-              @{post.author.username}
-            </span>
+            <span className="text-muted truncate">@{post.author.username}</span>
             <span className="text-muted">·</span>
             <span className="text-muted flex-shrink-0">
               {formatTimeAgo(post.createdAt)}
@@ -58,30 +129,53 @@ export default function PostCard({ post }: { post: Post }) {
             {post.content}
           </p>
           <div className="flex items-center justify-between mt-3 max-w-md text-muted">
-            <button className="group flex items-center gap-1 hover:text-primary transition-colors">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/post/${post.id}`);
+              }}
+              className="group flex items-center gap-1 hover:text-primary transition-colors"
+            >
               <div className="p-2 rounded-full group-hover:bg-primary/10">
                 <MessageCircle className="w-[18px] h-[18px]" />
               </div>
+              {(post._count?.comments ?? 0) > 0 && (
+                <span className="text-sm">{post._count?.comments}</span>
+              )}
             </button>
-            <button className="group flex items-center gap-1 hover:text-green-500 transition-colors">
+            <button
+              onClick={(e) => e.stopPropagation()}
+              className="group flex items-center gap-1 hover:text-green-500 transition-colors"
+            >
               <div className="p-2 rounded-full group-hover:bg-green-500/10">
                 <Repeat2 className="w-[18px] h-[18px]" />
               </div>
             </button>
-            <button className="group flex items-center gap-1 hover:text-pink-600 transition-colors">
+            <button
+              onClick={handleLike}
+              className={`group flex items-center gap-1 transition-colors ${
+                liked ? "text-pink-600" : "hover:text-pink-600"
+              }`}
+            >
               <div className="p-2 rounded-full group-hover:bg-pink-600/10">
-                <Heart className="w-[18px] h-[18px]" />
+                <Heart
+                  className="w-[18px] h-[18px]"
+                  fill={liked ? "currentColor" : "none"}
+                />
               </div>
-              {(post._count?.likes ?? 0) > 0 && (
-                <span className="text-sm">{post._count?.likes}</span>
-              )}
+              {likeCount > 0 && <span className="text-sm">{likeCount}</span>}
             </button>
-            <button className="group flex items-center gap-1 hover:text-primary transition-colors">
-              <div className="p-2 rounded-full group-hover:bg-primary/10">
-                <BarChart2 className="w-[18px] h-[18px]" />
-              </div>
-            </button>
-            <button className="group flex items-center gap-1 hover:text-primary transition-colors">
+            <button
+              onClick={async (e) => {
+                e.stopPropagation();
+                try {
+                  await navigator.clipboard.writeText(
+                    `${window.location.origin}/post/${post.id}`
+                  );
+                } catch {}
+              }}
+              className="group flex items-center gap-1 hover:text-primary transition-colors"
+            >
               <div className="p-2 rounded-full group-hover:bg-primary/10">
                 <Share className="w-[18px] h-[18px]" />
               </div>

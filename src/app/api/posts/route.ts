@@ -9,7 +9,28 @@ const authorSelect = {
   username: true,
   image: true,
   verified: true,
+  updatedAt: true,
 };
+
+function mapAuthor(author: {
+  id: string;
+  name: string | null;
+  username: string;
+  image: string | null;
+  verified: boolean;
+  updatedAt: Date;
+}) {
+  return {
+    id: author.id,
+    name: author.name,
+    username: author.username,
+    verified: author.verified,
+    // never send base64 in list responses
+    image: author.image
+      ? `/api/avatar/${author.username}?t=${author.updatedAt.getTime()}`
+      : null,
+  };
+}
 
 export async function GET() {
   try {
@@ -27,7 +48,11 @@ export async function GET() {
     });
 
     const mapped = posts.map((p) => ({
-      ...p,
+      id: p.id,
+      content: p.content,
+      createdAt: p.createdAt,
+      author: mapAuthor(p.author),
+      _count: p._count,
       likedByMe: meId ? p.likes.some((l) => l.userId === meId) : false,
     }));
 
@@ -79,7 +104,14 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json(
-      { ...post, likedByMe: false },
+      {
+        id: post.id,
+        content: post.content,
+        createdAt: post.createdAt,
+        author: mapAuthor(post.author),
+        _count: post._count,
+        likedByMe: false,
+      },
       { status: 201 }
     );
   } catch (error) {

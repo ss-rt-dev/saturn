@@ -1,20 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-
-const AVATARS = ["avataaars", "bottts", "fun-emoji", "lorelei", "notionists", "personas"];
+import { ArrowLeft, Camera, ImagePlus, X } from "lucide-react";
+import { fileToDataUrl } from "@/lib/image";
 
 export default function EditProfilePage() {
   const { data: session, status, update } = useSession();
   const router = useRouter();
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
-  const [avatarStyle, setAvatarStyle] = useState("avataaars");
+  const [image, setImage] = useState<string | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
+  const [uploading, setUploading] = useState<"avatar" | "banner" | null>(null);
+
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const bannerInput = useRef<HTMLInputElement>(null);
 
   const username = (session?.user as any)?.username || "user";
 
@@ -25,20 +29,52 @@ export default function EditProfilePage() {
   useEffect(() => {
     if (session?.user) {
       setName(session.user.name || "");
-      // load full profile
+      setImage(session.user.image || null);
       fetch(`/api/users/${username}`)
         .then((r) => r.json())
         .then((d) => {
           if (d.user) {
             setName(d.user.name || "");
             setBio(d.user.bio || "");
+            setImage(d.user.image || null);
+            setBanner(d.user.banner || null);
           }
         })
         .catch(() => {});
     }
   }, [session, username]);
 
-  const image = `https://api.dicebear.com/7.x/${avatarStyle}/svg?seed=${username}`;
+  const onAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading("avatar");
+    setMsg("");
+    try {
+      const dataUrl = await fileToDataUrl(file, 400, 400, 0.85);
+      setImage(dataUrl);
+    } catch (err: any) {
+      setMsg(err?.message || "Could not load image");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const onBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading("banner");
+    setMsg("");
+    try {
+      const dataUrl = await fileToDataUrl(file, 1500, 500, 0.8);
+      setBanner(dataUrl);
+    } catch (err: any) {
+      setMsg(err?.message || "Could not load image");
+    } finally {
+      setUploading(null);
+    }
+  };
 
   const save = async () => {
     setSaving(true);
@@ -47,12 +83,20 @@ export default function EditProfilePage() {
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, bio, image }),
+        body: JSON.stringify({
+          name,
+          bio,
+          image: image || undefined,
+          banner: banner,
+        }),
       });
       if (res.ok) {
-        await update?.();
+        await update?.({
+          name,
+          image: image || undefined,
+        });
         setMsg("Saved!");
-        setTimeout(() => router.push("/profile"), 600);
+        setTimeout(() => router.push(`/profile/${username}`), 500);
       } else {
         const d = await res.json();
         setMsg(d.error || "Failed to save");
@@ -72,6 +116,10 @@ export default function EditProfilePage() {
     );
   }
 
+  const avatarSrc =
+    image ||
+    `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
+
   return (
     <div>
       <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between">
@@ -86,51 +134,101 @@ export default function EditProfilePage() {
         </div>
         <button
           onClick={save}
-          disabled={saving}
-          className="bg-white text-black font-bold text-sm px-4 py-1.5 rounded-full hover:bg-gray-200 disabled:opacity-50"
+          disabled={saving || !!uploading}
+          className="bg-primary text-black font-bold text-sm px-4 py-1.5 rounded-full hover:bg-primary-hover disabled:opacity-50"
         >
           {saving ? "Saving..." : "Save"}
         </button>
       </div>
 
-      <div className="h-32 bg-gradient-to-r from-primary/30 to-amber-700/40 relative mb-16">
-        <div className="absolute -bottom-12 left-4">
+      {/* Banner */}
+      <div className="relative h-36 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40 group">
+        {banner && (
           <img
-            src={image}
-            alt=""
-            className="w-24 h-24 rounded-full border-4 border-background bg-gray-800"
+            src={banner}
+            alt="Banner"
+            className="absolute inset-0 w-full h-full object-cover"
           />
+        )}
+        <div className="absolute inset-0 bg-black/30 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => bannerInput.current?.click()}
+            disabled={!!uploading}
+            className="p-3 rounded-full bg-black/50 hover:bg-black/70 transition-colors"
+            title="Upload banner"
+          >
+            {uploading === "banner" ? (
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <ImagePlus className="w-5 h-5 text-white" />
+            )}
+          </button>
+          {banner && (
+            <button
+              type="button"
+              onClick={() => setBanner(null)}
+              className="p-3 rounded-full bg-black/50 hover:bg-black/70 transition-colors"
+              title="Remove banner"
+            >
+              <X className="w-5 h-5 text-white" />
+            </button>
+          )}
+        </div>
+        <input
+          ref={bannerInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={onBannerFile}
+        />
+
+        {/* Avatar */}
+        <div className="absolute -bottom-12 left-4">
+          <div className="relative">
+            <img
+              src={avatarSrc}
+              alt=""
+              className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-background bg-gray-800 object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => avatarInput.current?.click()}
+              disabled={!!uploading}
+              className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/55 transition-colors"
+              title="Upload photo"
+            >
+              {uploading === "avatar" ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Camera className="w-6 h-6 text-white" />
+              )}
+            </button>
+            <input
+              ref={avatarInput}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={onAvatarFile}
+            />
+          </div>
         </div>
       </div>
 
-      <div className="px-4 space-y-4 pb-20">
+      <div className="px-4 pt-16 space-y-4 pb-24">
         {msg && (
-          <p className={`text-sm ${msg === "Saved!" ? "text-green-500" : "text-red-500"}`}>
+          <p
+            className={`text-sm ${
+              msg === "Saved!" ? "text-green-500" : "text-red-500"
+            }`}
+          >
             {msg}
           </p>
         )}
 
-        <div>
-          <label className="text-muted text-sm">Avatar style</label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-2">
-            {AVATARS.map((style) => (
-              <button
-                key={style}
-                type="button"
-                onClick={() => setAvatarStyle(style)}
-                className={`rounded-full p-0.5 border-2 ${
-                  avatarStyle === style ? "border-primary" : "border-transparent"
-                }`}
-              >
-                <img
-                  src={`https://api.dicebear.com/7.x/${style}/svg?seed=${username}`}
-                  alt={style}
-                  className="w-full aspect-square rounded-full bg-gray-800"
-                />
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="text-muted text-xs">
+          Tip: JPG or PNG, max 5MB. Photos are resized automatically.
+        </p>
 
         <div>
           <label className="text-muted text-sm">Name</label>

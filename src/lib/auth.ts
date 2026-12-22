@@ -18,13 +18,9 @@ export const authOptions: NextAuthOptions = {
 
         const login = credentials.email.trim();
 
-        // Allow login with email OR username
         const user = await prisma.user.findFirst({
           where: {
-            OR: [
-              { email: login },
-              { username: login.toLowerCase() },
-            ],
+            OR: [{ email: login }, { username: login.toLowerCase() }],
           },
         });
 
@@ -53,12 +49,20 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.username = (user as any).username;
         token.verified = (user as any).verified;
+        token.picture = user.image;
+        token.name = user.name;
       }
+      // Support session.update() from client after profile edit
+      if (trigger === "update" && session) {
+        if (session.name) token.name = session.name;
+        if (session.image) token.picture = session.image;
+      }
+      // Refresh image/name from DB occasionally is overkill; client update is enough
       return token;
     },
     async session({ session, token }) {
@@ -66,6 +70,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).id = token.id;
         (session.user as any).username = token.username;
         (session.user as any).verified = token.verified;
+        session.user.image = (token.picture as string) || session.user.image;
+        session.user.name = (token.name as string) || session.user.name;
       }
       return session;
     },

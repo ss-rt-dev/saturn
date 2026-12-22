@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,12 +10,28 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [setupReady, setSetupReady] = useState(false);
   const router = useRouter();
+
+  // Ensure @saturn + demo accounts exist (if seed failed at build)
+  useEffect(() => {
+    fetch("/api/setup")
+      .then((r) => r.json())
+      .then(() => setSetupReady(true))
+      .catch(() => setSetupReady(true));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
+
+    // Wait for setup once if still running
+    if (!setupReady) {
+      try {
+        await fetch("/api/setup");
+      } catch {}
+    }
 
     const res = await signIn("credentials", {
       email,
@@ -24,7 +40,7 @@ export default function LoginPage() {
     });
 
     if (res?.error) {
-      setError("Invalid email or password");
+      setError("Ungültige E-Mail/Username oder Passwort");
       setLoading(false);
     } else {
       router.push("/");
@@ -43,12 +59,16 @@ export default function LoginPage() {
           <img src="/assets/logo-white.svg" alt="Saturn" className="w-10 h-10" />
         </div>
 
-        <h1 className="text-4xl sm:text-6xl font-bold mb-10 tracking-tight">Happening now</h1>
+        <h1 className="text-4xl sm:text-6xl font-bold mb-10 tracking-tight">
+          Happening now
+        </h1>
         <h2 className="text-2xl sm:text-3xl font-bold mb-8">Sign in to Saturn</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4 max-w-xs w-full">
           {error && (
-            <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-2 rounded-md text-sm">{error}</div>
+            <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-2 rounded-md text-sm">
+              {error}
+            </div>
           )}
           <input
             type="text"
@@ -74,6 +94,11 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        <p className="mt-6 text-muted text-sm max-w-xs">
+          Admin: <span className="text-foreground">saturn</span> oder{" "}
+          <span className="text-foreground">admin@saturn-social.de</span>
+        </p>
 
         <p className="mt-8 text-muted">
           Don't have an account?{" "}

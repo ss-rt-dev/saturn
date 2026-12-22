@@ -20,19 +20,32 @@ model User {
   updatedAt     DateTime  @updatedAt
   posts         Post[]
   likes         Like[]
+  comments      Comment[]
   followers     Follow[]  @relation("following")
   following     Follow[]  @relation("follower")
 }
 
 model Post {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   content   String
   image     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes     Like[]
+  comments  Comment[]
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   authorId  String
+  postId    String
   author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  likes     Like[]
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 }
 
 model Like {

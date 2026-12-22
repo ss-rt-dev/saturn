@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ArrowLeft, BadgeCheck, CalendarDays } from "lucide-react";
+import { ArrowLeft, CalendarDays, Heart, Repeat2 } from "lucide-react";
 import PostCard from "@/components/PostCard";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import AffiliationLabel from "@/components/AffiliationLabel";
 import Link from "next/link";
 
 function avatarUrl(username: string, hasImage: boolean, bust?: number) {
@@ -125,7 +127,7 @@ export default function UserProfilePage() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border px-4 py-2 flex items-center gap-6">
+      <div className="sticky top-0 z-10 glass-header px-4 py-2 flex items-center gap-6">
         <button
           onClick={() => router.back()}
           className="p-2 -ml-2 rounded-full hover:bg-white/10"
@@ -133,12 +135,20 @@ export default function UserProfilePage() {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="font-bold text-lg leading-tight">{user.name}</h1>
+          <h1 className="font-bold text-lg leading-tight flex items-center gap-1">
+            {user.name}
+            <VerifiedBadge
+              verified={user.verified}
+              premium={user.premium}
+              color={user.verifiedColor}
+              size={18}
+            />
+          </h1>
           <p className="text-muted text-xs">{user._count.posts} Posts</p>
         </div>
       </div>
 
-      <div className="h-32 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40 relative overflow-hidden">
+      <div className="h-32 sm:h-48 bg-gradient-to-r from-primary/30 to-indigo-700/30 relative overflow-hidden">
         {hasBanner && (
           <img
             src={`/api/banner/${user.username}?t=${bust}`}
@@ -146,11 +156,12 @@ export default function UserProfilePage() {
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
         <div className="absolute -bottom-12 left-4 z-10">
           <img
             src={avatarUrl(user.username, hasImage, bust)}
             alt=""
-            className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-background bg-gray-800 object-cover"
+            className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-background bg-gray-800 object-cover ring-2 ring-white/20"
           />
         </div>
       </div>
@@ -160,7 +171,7 @@ export default function UserProfilePage() {
           {user.isMe ? (
             <Link
               href="/settings/profile"
-              className="border border-border rounded-full px-4 py-1.5 font-bold text-sm hover:bg-white/10 transition-colors"
+              className="glass-panel rounded-full px-4 py-1.5 font-bold text-sm hover:bg-white/10 transition-colors"
             >
               Profil bearbeiten
             </Link>
@@ -170,7 +181,7 @@ export default function UserProfilePage() {
               disabled={followBusy}
               className={`rounded-full px-4 py-1.5 font-bold text-sm transition-colors ${
                 following
-                  ? "border border-border hover:border-red-500 hover:text-red-500"
+                  ? "glass-panel hover:border-red-500 hover:text-red-500"
                   : "bg-white text-black hover:bg-gray-200"
               }`}
             >
@@ -179,16 +190,17 @@ export default function UserProfilePage() {
           )}
         </div>
 
-        <h1 className="text-xl font-bold flex items-center gap-1">
+        <h1 className="text-xl font-bold flex items-center gap-1.5 flex-wrap">
           {user.name}
-          {user.verified && (
-            <BadgeCheck
-              className="w-5 h-5 text-primary fill-primary stroke-black"
-              strokeWidth={1.5}
-            />
-          )}
+          <VerifiedBadge
+            verified={user.verified}
+            premium={user.premium}
+            color={user.verifiedColor}
+            size={20}
+          />
         </h1>
         <p className="text-muted">@{user.username}</p>
+        <AffiliationLabel affiliation={user.affiliation} className="mt-1" />
         {user.bio && <p className="mt-3 text-[15px]">{user.bio}</p>}
 
         <div className="flex items-center gap-1 text-muted text-sm mt-3">
@@ -202,7 +214,7 @@ export default function UserProfilePage() {
           </span>
         </div>
 
-        <div className="flex gap-4 mt-3 text-sm">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3 text-sm">
           <Link
             href={`/profile/${user.username}/following`}
             className="hover:underline"
@@ -217,10 +229,20 @@ export default function UserProfilePage() {
             <strong>{formatCount(user._count.followers)}</strong>{" "}
             <span className="text-muted">Follower</span>
           </Link>
+          <span className="flex items-center gap-1">
+            <Heart className="w-3.5 h-3.5 text-pink-500" />
+            <strong>{formatCount(user._count.likes ?? 0)}</strong>{" "}
+            <span className="text-muted">Likes</span>
+          </span>
+          <span className="flex items-center gap-1">
+            <Repeat2 className="w-3.5 h-3.5 text-green-500" />
+            <strong>{formatCount(user._count.reposts ?? 0)}</strong>{" "}
+            <span className="text-muted">Reposts</span>
+          </span>
         </div>
       </div>
 
-      <div className="border-b border-border flex">
+      <div className="border-b border-white/10 flex glass-header">
         <button className="flex-1 py-3 font-bold relative hover:bg-white/5">
           Posts
           <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-primary rounded-full" />

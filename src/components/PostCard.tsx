@@ -6,11 +6,12 @@ import {
   MessageCircle,
   Repeat2,
   Share,
-  BadgeCheck,
   Bookmark,
 } from "lucide-react";
 import { formatTimeAgo } from "@/lib/utils";
 import { RichText } from "@/lib/text";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import AffiliationLabel from "@/components/AffiliationLabel";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -27,6 +28,8 @@ interface Post {
     image: string | null;
     verified?: boolean;
     premium?: boolean;
+    verifiedColor?: string | null;
+    affiliation?: string | null;
   };
   _count?: {
     likes: number;
@@ -167,7 +170,7 @@ export default function PostCard({
   return (
     <article
       onClick={goToPost}
-      className="border-b border-border px-4 py-3 hover:bg-white/[0.03] transition-colors cursor-pointer"
+      className="border-b border-white/10 px-4 py-3 hover:bg-white/[0.04] transition-colors cursor-pointer"
     >
       <div className="flex gap-3">
         <Link
@@ -177,7 +180,7 @@ export default function PostCard({
           <img
             src={authorAvatar(post.author)}
             alt={post.author.name || post.author.username}
-            className="w-10 h-10 rounded-full bg-gray-800 flex-shrink-0 object-cover"
+            className="w-10 h-10 rounded-full bg-gray-800 flex-shrink-0 object-cover ring-1 ring-white/15"
           />
         </Link>
         <div className="flex-1 min-w-0">
@@ -189,31 +192,26 @@ export default function PostCard({
             >
               {post.author.name}
             </Link>
-            {post.author.verified && (
-              <BadgeCheck
-                className="w-[18px] h-[18px] text-primary flex-shrink-0 fill-primary stroke-black"
-                strokeWidth={1.5}
-              />
-            )}
-            {post.author.premium && !post.author.verified && (
-              <BadgeCheck
-                className="w-[18px] h-[18px] text-amber-400 flex-shrink-0 fill-amber-400 stroke-black"
-                strokeWidth={1.5}
-              />
-            )}
+            <VerifiedBadge
+              verified={post.author.verified}
+              premium={post.author.premium}
+              color={post.author.verifiedColor}
+              size={16}
+            />
             <span className="text-muted truncate">@{post.author.username}</span>
             <span className="text-muted">·</span>
             <span className="text-muted flex-shrink-0">
               {formatTimeAgo(post.createdAt)}
             </span>
           </div>
+          <AffiliationLabel affiliation={post.author.affiliation} />
           {post.content?.trim() && (
             <p className="mt-0.5 text-[15px] leading-5">
               <RichText text={post.content} />
             </p>
           )}
           {post.image && (
-            <div className="mt-2 rounded-2xl overflow-hidden border border-border">
+            <div className="mt-2 rounded-2xl overflow-hidden border border-white/10 glass-panel">
               <img
                 src={post.image}
                 alt=""

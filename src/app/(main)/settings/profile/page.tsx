@@ -5,16 +5,28 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Camera, ImagePlus, X } from "lucide-react";
 import { fileToDataUrl } from "@/lib/image";
+import VerifiedBadge from "@/components/VerifiedBadge";
+
+const BADGE_COLORS = [
+  "#e8a317",
+  "#1d9bf0",
+  "#00ba7c",
+  "#f91880",
+  "#7856ff",
+  "#ff7a00",
+  "#ffffff",
+  "#ef4444",
+];
 
 export default function EditProfilePage() {
   const { data: session, status, update } = useSession();
   const router = useRouter();
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
-  // preview can be data URL (new) or /api/avatar/... (existing)
+  const [affiliation, setAffiliation] = useState("");
+  const [verifiedColor, setVerifiedColor] = useState("#e8a317");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
-  // only set when user picks a NEW file (data URL to upload)
   const [imageUpload, setImageUpload] = useState<string | null>(null);
   const [bannerUpload, setBannerUpload] = useState<string | null | undefined>(
     undefined
@@ -27,6 +39,8 @@ export default function EditProfilePage() {
   const bannerInput = useRef<HTMLInputElement>(null);
 
   const username = (session?.user as any)?.username || "user";
+  const isPremium = !!(session?.user as any)?.premium;
+  const isVerified = !!(session?.user as any)?.verified;
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -42,16 +56,13 @@ export default function EditProfilePage() {
           if (d.user) {
             setName(d.user.name || "");
             setBio(d.user.bio || "");
+            setAffiliation(d.user.affiliation || "");
+            if (d.user.verifiedColor) setVerifiedColor(d.user.verifiedColor);
             if (d.user.image) {
-              // prefer served URL over embedding huge data
-              setImagePreview(
-                `/api/avatar/${username}?t=${Date.now()}`
-              );
+              setImagePreview(`/api/avatar/${username}?t=${Date.now()}`);
             }
             if (d.user.banner) {
-              setBannerPreview(
-                `/api/banner/${username}?t=${Date.now()}`
-              );
+              setBannerPreview(`/api/banner/${username}?t=${Date.now()}`);
             }
           }
         })
@@ -97,7 +108,12 @@ export default function EditProfilePage() {
     setSaving(true);
     setMsg("");
     try {
-      const payload: Record<string, unknown> = { name, bio };
+      const payload: Record<string, unknown> = {
+        name,
+        bio,
+        affiliation: affiliation.trim() || null,
+      };
+      if (isPremium || isVerified) payload.verifiedColor = verifiedColor;
       if (imageUpload) payload.image = imageUpload;
       if (bannerUpload !== undefined) payload.banner = bannerUpload;
 
@@ -112,7 +128,6 @@ export default function EditProfilePage() {
         setMsg("Gespeichert!");
         setImageUpload(null);
         setBannerUpload(undefined);
-        // bust cache
         setImagePreview(`/api/avatar/${username}?t=${Date.now()}`);
         if (d.user?.banner) {
           setBannerPreview(`/api/banner/${username}?t=${Date.now()}`);
@@ -145,7 +160,7 @@ export default function EditProfilePage() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-10 glass-header px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.back()}
@@ -164,8 +179,7 @@ export default function EditProfilePage() {
         </button>
       </div>
 
-      {/* Banner */}
-      <div className="relative h-36 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40">
+      <div className="relative h-36 sm:h-48 bg-gradient-to-r from-primary/30 to-indigo-700/30">
         {bannerPreview && (
           <img
             src={bannerPreview}
@@ -207,7 +221,6 @@ export default function EditProfilePage() {
           onChange={onBannerFile}
         />
 
-        {/* Avatar */}
         <div className="absolute -bottom-12 left-4">
           <div className="relative">
             <img
@@ -249,17 +262,12 @@ export default function EditProfilePage() {
           </p>
         )}
 
-        <p className="text-muted text-xs">
-          Tippe auf Kamera / Bild-Symbol, wähle ein Foto, dann auf{" "}
-          <strong>Speichern</strong>.
-        </p>
-
         <div>
           <label className="text-muted text-sm">Name</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full mt-1 bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary"
+            className="w-full mt-1 glass-input rounded-xl px-3 py-3 outline-none"
             maxLength={50}
           />
         </div>
@@ -270,10 +278,63 @@ export default function EditProfilePage() {
             value={bio}
             onChange={(e) => setBio(e.target.value.slice(0, 160))}
             rows={3}
-            className="w-full mt-1 bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary resize-none"
+            className="w-full mt-1 glass-input rounded-xl px-3 py-3 outline-none resize-none"
           />
           <p className="text-muted text-xs text-right">{bio.length}/160</p>
         </div>
+
+        <div>
+          <label className="text-muted text-sm">
+            Zugehörigkeit (wie bei X)
+          </label>
+          <p className="text-muted text-xs mb-1">
+            Wird als „Teil von @username“ neben dem Namen angezeigt
+          </p>
+          <div className="flex items-center gap-2">
+            <span className="text-muted">@</span>
+            <input
+              value={affiliation}
+              onChange={(e) =>
+                setAffiliation(
+                  e.target.value.replace(/[^a-zA-Z0-9_]/g, "").slice(0, 30)
+                )
+              }
+              placeholder="saturn"
+              className="flex-1 glass-input rounded-xl px-3 py-3 outline-none"
+            />
+          </div>
+        </div>
+
+        {(isPremium || isVerified) && (
+          <div>
+            <label className="text-muted text-sm flex items-center gap-2">
+              Verifiziert-Icon Farbe
+              <VerifiedBadge verified color={verifiedColor} size={18} />
+            </label>
+            <p className="text-muted text-xs mb-2">Nur mit Premium / Verifiziert</p>
+            <div className="flex flex-wrap gap-2">
+              {BADGE_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setVerifiedColor(c)}
+                  className={`w-9 h-9 rounded-full border-2 transition-transform ${
+                    verifiedColor === c
+                      ? "border-white scale-110"
+                      : "border-transparent"
+                  }`}
+                  style={{ backgroundColor: c }}
+                />
+              ))}
+            </div>
+            <input
+              type="color"
+              value={verifiedColor}
+              onChange={(e) => setVerifiedColor(e.target.value)}
+              className="mt-2 h-8 w-16 cursor-pointer bg-transparent"
+            />
+          </div>
+        )}
 
         <p className="text-muted text-sm">
           Benutzername: <span className="text-foreground">@{username}</span>

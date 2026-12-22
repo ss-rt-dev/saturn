@@ -9,6 +9,7 @@ const authorSelect = {
   username: true,
   image: true,
   verified: true,
+  premium: true,
   updatedAt: true,
 };
 
@@ -18,6 +19,7 @@ function mapAuthor(author: {
   username: string;
   image: string | null;
   verified: boolean;
+  premium: boolean;
   updatedAt: Date;
 }) {
   return {
@@ -25,7 +27,7 @@ function mapAuthor(author: {
     name: author.name,
     username: author.username,
     verified: author.verified,
-    // never send base64 in list responses
+    premium: author.premium,
     image: author.image
       ? `/api/avatar/${author.username}?t=${author.updatedAt.getTime()}`
       : null,
@@ -40,20 +42,25 @@ export async function GET() {
     const posts = await prisma.post.findMany({
       include: {
         author: { select: authorSelect },
-        likes: true,
-        _count: { select: { likes: true, comments: true } },
+        likes: meId ? { where: { userId: meId }, select: { id: true } } : false,
+        reposts: meId
+          ? { where: { userId: meId }, select: { id: true } }
+          : false,
+        _count: { select: { likes: true, comments: true, reposts: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
     });
 
+    // also surface recent reposts of others as feed items? keep simple: original posts only
     const mapped = posts.map((p) => ({
       id: p.id,
       content: p.content,
       createdAt: p.createdAt,
       author: mapAuthor(p.author),
       _count: p._count,
-      likedByMe: meId ? p.likes.some((l) => l.userId === meId) : false,
+      likedByMe: meId ? (p.likes as any[]).length > 0 : false,
+      repostedByMe: meId ? (p.reposts as any[]).length > 0 : false,
     }));
 
     return NextResponse.json(mapped);
@@ -98,8 +105,7 @@ export async function POST(req: Request) {
       },
       include: {
         author: { select: authorSelect },
-        likes: true,
-        _count: { select: { likes: true, comments: true } },
+        _count: { select: { likes: true, comments: true, reposts: true } },
       },
     });
 
@@ -111,6 +117,7 @@ export async function POST(req: Request) {
         author: mapAuthor(post.author),
         _count: post._count,
         likedByMe: false,
+        repostedByMe: false,
       },
       { status: 201 }
     );

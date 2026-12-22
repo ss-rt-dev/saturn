@@ -112,15 +112,22 @@ export default function UserProfilePage() {
         </div>
       </div>
 
-      <div className="h-32 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40 relative">
-        <div className="absolute -bottom-12 left-4">
+      <div className="h-32 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40 relative overflow-hidden">
+        {user.banner && (
+          <img
+            src={user.banner}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+        <div className="absolute -bottom-12 left-4 z-10">
           <img
             src={
               user.image ||
               `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`
             }
             alt=""
-            className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-background bg-gray-800"
+            className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-background bg-gray-800 object-cover"
           />
         </div>
       </div>
@@ -196,7 +203,9 @@ export default function UserProfilePage() {
           <p className="text-xl font-bold mb-2 text-foreground">No posts yet</p>
         </div>
       ) : (
-        posts.map((post) => <PostCard key={post.id} post={post} onUpdate={load} />)
+        posts.map((post) => (
+          <PostCard key={post.id} post={post} onUpdate={load} />
+        ))
       )}
     </div>
   );

@@ -91,10 +91,8 @@ export default function EditProfilePage() {
         }),
       });
       if (res.ok) {
-        await update?.({
-          name,
-          image: image || undefined,
-        });
+        // Refresh session from DB (image is NOT put into the cookie)
+        await update?.();
         setMsg("Saved!");
         setTimeout(() => router.push(`/profile/${username}`), 500);
       } else {
@@ -141,7 +139,6 @@ export default function EditProfilePage() {
         </button>
       </div>
 
-      {/* Banner */}
       <div className="relative h-36 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40 group">
         {banner && (
           <img
@@ -183,7 +180,6 @@ export default function EditProfilePage() {
           onChange={onBannerFile}
         />
 
-        {/* Avatar */}
         <div className="absolute -bottom-12 left-4">
           <div className="relative">
             <img

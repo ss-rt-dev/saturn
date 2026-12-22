@@ -14,6 +14,17 @@ function avatarUrl(username: string, hasImage: boolean, bust?: number) {
   return `/api/avatar/${username}?t=${bust || Date.now()}`;
 }
 
+function formatCount(n: number) {
+  if (n >= 1_000_000) {
+    const m = n / 1_000_000;
+    return m % 1 === 0 ? `${m} Mio.` : `${m.toFixed(1).replace(".", ",")} Mio.`;
+  }
+  if (n >= 1_000) {
+    return `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1).replace(".", ",")} Tsd.`;
+  }
+  return String(n);
+}
+
 export default function UserProfilePage() {
   const { username } = useParams<{ username: string }>();
   const router = useRouter();
@@ -72,7 +83,10 @@ export default function UserProfilePage() {
                 ...u,
                 _count: {
                   ...u._count,
-                  followers: u._count.followers + (data.following ? 1 : -1),
+                  followers:
+                    u.username === "saturn"
+                      ? u._count.followers
+                      : u._count.followers + (data.following ? 1 : -1),
                 },
               }
             : u
@@ -189,14 +203,20 @@ export default function UserProfilePage() {
         </div>
 
         <div className="flex gap-4 mt-3 text-sm">
-          <span>
-            <strong>{user._count.following}</strong>{" "}
+          <Link
+            href={`/profile/${user.username}/following`}
+            className="hover:underline"
+          >
+            <strong>{formatCount(user._count.following)}</strong>{" "}
             <span className="text-muted">Folge ich</span>
-          </span>
-          <span>
-            <strong>{user._count.followers}</strong>{" "}
+          </Link>
+          <Link
+            href={`/profile/${user.username}/followers`}
+            className="hover:underline"
+          >
+            <strong>{formatCount(user._count.followers)}</strong>{" "}
             <span className="text-muted">Follower</span>
-          </span>
+          </Link>
         </div>
       </div>
 

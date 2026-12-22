@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+const SATURN_FOLLOWERS_DISPLAY = 1_400_000;
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ username: string }> }
@@ -89,18 +91,25 @@ export async function GET(
       likedByMe: meId ? p.likes.some((l) => l.userId === meId) : false,
     }));
 
+    const followersCount =
+      user.username === "saturn"
+        ? SATURN_FOLLOWERS_DISPLAY
+        : user._count.followers;
+
     return NextResponse.json({
       user: {
         id: user.id,
         name: user.name,
         username: user.username,
-        // flags + short URLs — no base64 in JSON
         image: user.image ? `/api/avatar/${user.username}?t=${t}` : null,
         banner: user.banner ? `/api/banner/${user.username}?t=${t}` : null,
         bio: user.bio,
         verified: user.verified,
         createdAt: user.createdAt,
-        _count: user._count,
+        _count: {
+          ...user._count,
+          followers: followersCount,
+        },
         isFollowing,
         isMe: meId === user.id,
       },

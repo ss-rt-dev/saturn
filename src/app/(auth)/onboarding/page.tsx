@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck } from "lucide-react";
 
+// Real accounts created by seed.js — exist in the DB so follow works
 const SUGGESTED = [
   {
     name: "Saturn",
@@ -47,6 +48,20 @@ const SUGGESTED = [
     bio: "AI research and deployment",
     verified: true,
     seed: "openai",
+  },
+  {
+    name: "xAI",
+    username: "xai",
+    bio: "Understanding the Universe",
+    verified: true,
+    seed: "xai",
+  },
+  {
+    name: "NASA",
+    username: "nasa",
+    bio: "Explore the universe",
+    verified: true,
+    seed: "nasa",
   },
 ];
 
@@ -99,11 +114,10 @@ export default function OnboardingPage() {
   };
 
   const steps = [
-    // Step 0: Profile picture
     <div key="avatar" className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-2">Pick a profile picture</h1>
-        <p className="text-muted">Have a favorite selfie? Upload it now.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-2">Profilbild wählen</h1>
+        <p className="text-muted">Hast du ein Lieblings-Selfie? Lade es jetzt hoch.</p>
       </div>
 
       <div className="flex justify-center">
@@ -137,27 +151,26 @@ export default function OnboardingPage() {
         onClick={() => setStep(1)}
         className="w-full bg-white text-black font-bold py-3 rounded-full hover:bg-gray-200 transition-colors"
       >
-        Next
+        Weiter
       </button>
       <button
         onClick={() => setStep(1)}
         className="w-full text-muted text-sm hover:underline"
       >
-        Skip for now
+        Später
       </button>
     </div>,
 
-    // Step 1: Bio
     <div key="bio" className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-2">Describe yourself</h1>
-        <p className="text-muted">What makes you special? Don't think too hard.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-2">Beschreib dich</h1>
+        <p className="text-muted">Was macht dich besonders? Nicht zu lange nachdenken.</p>
       </div>
 
       <textarea
         value={bio}
         onChange={(e) => setBio(e.target.value.slice(0, 160))}
-        placeholder="Your bio"
+        placeholder="Deine Bio"
         rows={3}
         className="w-full bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary resize-none"
       />
@@ -167,22 +180,21 @@ export default function OnboardingPage() {
         onClick={() => setStep(2)}
         className="w-full bg-white text-black font-bold py-3 rounded-full hover:bg-gray-200 transition-colors"
       >
-        Next
+        Weiter
       </button>
       <button
         onClick={() => setStep(2)}
         className="w-full text-muted text-sm hover:underline"
       >
-        Skip for now
+        Später
       </button>
     </div>,
 
-    // Step 2: Follow suggestions
     <div key="follow" className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-2">Don't miss out</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-2">Nichts verpassen</h1>
         <p className="text-muted">
-          When you follow someone, you'll see their posts in your timeline.
+          Wenn du jemandem folgst, siehst du die Posts in deiner Timeline.
         </p>
       </div>
 
@@ -220,7 +232,7 @@ export default function OnboardingPage() {
                     : "bg-white text-black hover:bg-gray-200"
                 }`}
               >
-                {isFollowing ? "Following" : "Follow"}
+                {isFollowing ? "Folge ich" : "Folgen"}
               </button>
             </div>
           );
@@ -232,7 +244,7 @@ export default function OnboardingPage() {
         disabled={saving}
         className="w-full bg-primary hover:bg-primary-hover text-white font-bold py-3 rounded-full transition-colors disabled:opacity-50"
       >
-        {saving ? "Finishing..." : "Start exploring Saturn"}
+        {saving ? "Wird abgeschlossen…" : "Saturn erkunden"}
       </button>
     </div>,
   ];
@@ -241,22 +253,13 @@ export default function OnboardingPage() {
     <div className="min-h-screen flex items-center justify-center px-6 py-10">
       <div className="w-full max-w-md">
         <div className="flex justify-center mb-8">
-          <svg viewBox="0 0 24 24" className="w-10 h-10 text-white" fill="currentColor">
-            <circle cx="12" cy="12" r="5" />
-            <ellipse
-              cx="12"
-              cy="12"
-              rx="10"
-              ry="3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              transform="rotate(-20 12 12)"
-            />
-          </svg>
+          <img
+            src="/assets/logo-white.svg"
+            alt="Saturn"
+            className="w-10 h-10"
+          />
         </div>
 
-        {/* Progress dots */}
         <div className="flex justify-center gap-2 mb-8">
           {[0, 1, 2].map((i) => (
             <div

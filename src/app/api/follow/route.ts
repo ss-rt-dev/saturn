@@ -42,6 +42,19 @@ export async function POST(req: Request) {
     await prisma.follow.create({
       data: { followerId, followingId },
     });
+
+    try {
+      await prisma.notification.create({
+        data: {
+          type: "follow",
+          userId: followingId,
+          actorId: followerId,
+        },
+      });
+    } catch {
+      // ignore
+    }
+
     return NextResponse.json({ following: true });
   } catch (error) {
     console.error("Follow error:", error);

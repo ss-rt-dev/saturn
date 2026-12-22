@@ -3,22 +3,21 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+const authorSelect = {
+  id: true,
+  name: true,
+  username: true,
+  image: true,
+  verified: true,
+};
+
 export async function GET() {
   try {
     const posts = await prisma.post.findMany({
       include: {
-        author: {
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            image: true,
-          },
-        },
+        author: { select: authorSelect },
         likes: true,
-        _count: {
-          select: { likes: true },
-        },
+        _count: { select: { likes: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -65,18 +64,9 @@ export async function POST(req: Request) {
         authorId: (session.user as any).id,
       },
       include: {
-        author: {
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            image: true,
-          },
-        },
+        author: { select: authorSelect },
         likes: true,
-        _count: {
-          select: { likes: true },
-        },
+        _count: { select: { likes: true } },
       },
     });
 

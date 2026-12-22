@@ -11,12 +11,13 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { bio, image, followUsernames } = body;
+    const { bio, image, name, followUsernames } = body;
     const userId = (session.user as any).id as string;
 
-    const data: { bio?: string; image?: string } = {};
+    const data: { bio?: string; image?: string; name?: string } = {};
     if (typeof bio === "string") data.bio = bio.slice(0, 160);
     if (typeof image === "string") data.image = image;
+    if (typeof name === "string" && name.trim()) data.name = name.trim().slice(0, 50);
 
     if (Object.keys(data).length > 0) {
       await prisma.user.update({

@@ -9,16 +9,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
-        muted: "var(--muted)",
-        border: "var(--border)",
+        background: "#000000",
+        foreground: "#ffffff",
+        muted: "#71767b",
+        border: "#2f3336",
         primary: {
-          DEFAULT: "var(--primary)",
-          hover: "var(--primary-hover)",
+          DEFAULT: "#ffffff",
+          hover: "#e7e9ea",
         },
-        card: "var(--card)",
-        hover: "var(--hover)",
+        card: "#16181c",
+        hover: "#080808",
+        danger: "#f4212e",
+        success: "#00ba7c",
       },
     },
   },

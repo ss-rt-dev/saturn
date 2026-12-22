@@ -9,10 +9,10 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex justify-center">
+    <div className="min-h-screen bg-black flex justify-center">
       <div className="flex w-full max-w-[1280px]">
         <Sidebar />
-        <main className="flex-1 min-w-0 max-w-[600px] pb-[4.5rem] md:pb-0 glass border-x border-white/10">
+        <main className="flex-1 min-w-0 max-w-[600px] border-x border-border pb-[4.5rem] md:pb-0 bg-black">
           {children}
         </main>
         <RightSidebar />

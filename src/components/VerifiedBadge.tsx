@@ -2,7 +2,7 @@
 
 import { BadgeCheck } from "lucide-react";
 
-const DEFAULT_COLOR = "#e8a317";
+const DEFAULT_COLOR = "#ffffff";
 
 export default function VerifiedBadge({
   verified,
@@ -23,14 +23,14 @@ export default function VerifiedBadge({
     ? color && /^#[0-9a-fA-F]{3,8}$/.test(color)
       ? color
       : DEFAULT_COLOR
-    : "#fbbf24"; // premium-only amber
+    : "#ffffff";
 
   return (
     <BadgeCheck
       className={`shrink-0 ${className}`}
       style={{ width: size, height: size, color: fill, fill }}
       strokeWidth={1.5}
-      stroke="#0a0a0a"
+      stroke="#000000"
     />
   );
 }

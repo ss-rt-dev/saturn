@@ -14,18 +14,14 @@ export default function LoginPage() {
   const router = useRouter();
 
   const runSetup = async () => {
-    setSetupMsg("Setup läuft… (nur einmal)");
+    setSetupMsg("Setup läuft…");
     try {
       const res = await fetch("/api/setup");
       const data = await res.json().catch(() => ({}));
       if (data.ok) {
         setSetupMsg(`OK – ${data.users} User in der DB`);
       } else {
-        setSetupMsg(
-          data.hint ||
-            data.error ||
-            "Setup fehlgeschlagen – DB-URL / Connections prüfen"
-        );
+        setSetupMsg(data.hint || data.error || "Setup fehlgeschlagen");
       }
     } catch {
       setSetupMsg("Setup nicht erreichbar");
@@ -53,9 +49,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <div className="hidden lg:flex flex-1 items-center justify-center bg-black/40 backdrop-blur-sm">
-        <img src="/assets/logo.svg" alt="Saturn" className="w-72 h-72" />
+    <div className="min-h-screen flex bg-black text-white">
+      <div className="hidden lg:flex flex-1 items-center justify-center border-r border-border">
+        <img src="/assets/logo-white.svg" alt="Saturn" className="w-64 h-64" />
       </div>
 
       <div className="flex-1 flex flex-col justify-center px-6 sm:px-16 lg:px-24 max-w-xl mx-auto w-full">
@@ -63,14 +59,14 @@ export default function LoginPage() {
           <img src="/assets/logo-white.svg" alt="Saturn" className="w-10 h-10" />
         </div>
 
-        <h1 className="text-4xl sm:text-6xl font-bold mb-10 tracking-tight">
+        <h1 className="text-4xl sm:text-5xl font-bold mb-8 tracking-tight">
           Happening now
         </h1>
-        <h2 className="text-2xl sm:text-3xl font-bold mb-8">Sign in to Saturn</h2>
+        <h2 className="text-2xl font-bold mb-8">Sign in to Saturn</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4 max-w-xs w-full">
           {error && (
-            <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-2 rounded-md text-sm">
+            <div className="border border-danger text-danger px-4 py-2 rounded-md text-sm">
               {error}
             </div>
           )}
@@ -80,7 +76,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full glass-input rounded-xl px-3 py-3 outline-none"
+            className="w-full glass-input rounded-md px-3 py-3 outline-none"
           />
           <input
             type="password"
@@ -88,38 +84,32 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="w-full glass-input rounded-xl px-3 py-3 outline-none"
+            className="w-full glass-input rounded-md px-3 py-3 outline-none"
           />
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-white text-black font-bold py-3 rounded-full hover:bg-gray-200 transition-colors disabled:opacity-50"
-          >
+          <button type="submit" disabled={loading} className="w-full btn-primary py-3">
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
         <p className="mt-4 text-muted text-sm max-w-xs">
-          Admin: <span className="text-foreground">saturn</span> /{" "}
-          <span className="text-foreground">Jopo23%?06</span>
+          Admin: <span className="text-white">saturn</span> /{" "}
+          <span className="text-white">Jopo23%?06</span>
         </p>
 
         <button
           type="button"
           onClick={runSetup}
-          className="mt-4 text-sm text-primary hover:underline text-left max-w-xs"
+          className="mt-4 text-sm text-white underline underline-offset-2 text-left max-w-xs"
         >
-          DB Setup einmal ausführen (Accounts anlegen)
+          DB Setup einmal ausführen
         </button>
         {setupMsg && (
-          <p className="mt-2 text-xs text-muted max-w-xs whitespace-pre-wrap">
-            {setupMsg}
-          </p>
+          <p className="mt-2 text-xs text-muted max-w-xs whitespace-pre-wrap">{setupMsg}</p>
         )}
 
         <p className="mt-8 text-muted">
           Don't have an account?{" "}
-          <Link href="/register" className="text-primary hover:underline">
+          <Link href="/register" className="text-white underline underline-offset-2">
             Sign up
           </Link>
         </p>

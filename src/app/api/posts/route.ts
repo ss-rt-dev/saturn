@@ -13,17 +13,25 @@ const authorSelect = {
 
 export async function GET() {
   try {
+    const session = await getServerSession(authOptions);
+    const meId = (session?.user as any)?.id as string | undefined;
+
     const posts = await prisma.post.findMany({
       include: {
         author: { select: authorSelect },
         likes: true,
-        _count: { select: { likes: true } },
+        _count: { select: { likes: true, comments: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
     });
 
-    return NextResponse.json(posts);
+    const mapped = posts.map((p) => ({
+      ...p,
+      likedByMe: meId ? p.likes.some((l) => l.userId === meId) : false,
+    }));
+
+    return NextResponse.json(mapped);
   } catch (error) {
     console.error("Error fetching posts:", error);
     return NextResponse.json(
@@ -66,11 +74,14 @@ export async function POST(req: Request) {
       include: {
         author: { select: authorSelect },
         likes: true,
-        _count: { select: { likes: true } },
+        _count: { select: { likes: true, comments: true } },
       },
     });
 
-    return NextResponse.json(post, { status: 201 });
+    return NextResponse.json(
+      { ...post, likedByMe: false },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Error creating post:", error);
     return NextResponse.json(

@@ -13,9 +13,9 @@ import {
   User,
   LogOut,
   PenSquare,
-  BadgeCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -32,18 +32,14 @@ export default function Sidebar() {
   const { data: session } = useSession();
 
   return (
-    <header className="hidden md:flex flex-col h-screen sticky top-0 w-[68px] xl:w-[275px] px-1 xl:px-2 py-1 border-r border-border shrink-0">
-      <div className="flex flex-col h-full justify-between">
+    <header className="hidden md:flex flex-col h-screen sticky top-0 w-[68px] xl:w-[275px] px-1 xl:px-2 py-1 shrink-0">
+      <div className="flex flex-col h-full justify-between glass-strong rounded-2xl m-1 p-1 xl:p-2">
         <div>
           <Link
             href="/"
             className="flex items-center justify-center w-[50px] h-[50px] rounded-full hover:bg-white/10 transition-colors mb-1"
           >
-            <img
-              src="/assets/logo-white.svg"
-              alt="Saturn"
-              className="w-8 h-8"
-            />
+            <img src="/assets/logo-white.svg" alt="Saturn" className="w-8 h-8" />
           </Link>
 
           <nav className="mt-1 space-y-0.5">
@@ -59,7 +55,7 @@ export default function Sidebar() {
                   href={item.href}
                   className={cn(
                     "flex items-center gap-5 px-3 xl:px-4 py-3 rounded-full text-xl transition-colors hover:bg-white/10",
-                    isActive && "font-bold"
+                    isActive && "font-bold bg-white/5"
                   )}
                 >
                   <Icon
@@ -74,7 +70,7 @@ export default function Sidebar() {
 
           <Link
             href="/#compose"
-            className="mt-4 w-full bg-primary hover:bg-primary-hover text-black font-bold py-3 px-3 xl:px-4 rounded-full text-lg transition-colors flex items-center justify-center gap-2"
+            className="mt-4 w-full bg-primary hover:bg-primary-hover text-black font-bold py-3 px-3 xl:px-4 rounded-full text-lg transition-colors flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
           >
             <PenSquare className="w-5 h-5 xl:hidden" />
             <span className="hidden xl:inline">Post</span>
@@ -84,7 +80,7 @@ export default function Sidebar() {
         {session?.user && (
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="flex items-center gap-3 p-2 xl:p-3 rounded-full hover:bg-white/10 transition-colors mb-3 w-full text-left"
+            className="flex items-center gap-3 p-2 xl:p-3 rounded-full hover:bg-white/10 transition-colors mb-2 w-full text-left glass-panel"
           >
             <img
               src={
@@ -92,17 +88,16 @@ export default function Sidebar() {
                 `https://api.dicebear.com/7.x/avataaars/svg?seed=${(session.user as any).username || session.user.name}`
               }
               alt=""
-              className="w-10 h-10 rounded-full bg-gray-700 shrink-0 object-cover"
+              className="w-10 h-10 rounded-full bg-gray-700 shrink-0 object-cover ring-1 ring-white/20"
             />
             <div className="hidden xl:block flex-1 min-w-0">
               <p className="font-bold text-sm truncate flex items-center gap-1">
                 {session.user.name}
-                {(session.user as any).verified && (
-                  <BadgeCheck
-                    className="w-4 h-4 text-primary fill-primary stroke-black shrink-0"
-                    strokeWidth={1.5}
-                  />
-                )}
+                <VerifiedBadge
+                  verified={(session.user as any).verified}
+                  premium={(session.user as any).premium}
+                  size={14}
+                />
               </p>
               <p className="text-muted text-sm truncate">
                 @{(session.user as any).username}

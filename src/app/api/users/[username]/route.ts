@@ -23,7 +23,10 @@ export async function GET(
         image: true,
         banner: true,
         bio: true,
+        affiliation: true,
+        verifiedColor: true,
         verified: true,
+        premium: true,
         createdAt: true,
         updatedAt: true,
         _count: {
@@ -31,6 +34,8 @@ export async function GET(
             followers: true,
             following: true,
             posts: true,
+            likes: true,
+            reposts: true,
           },
         },
       },
@@ -39,6 +44,12 @@ export async function GET(
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+
+    // Total likes / reposts received on their posts
+    const [likesOnPosts, repostsOnPosts] = await Promise.all([
+      prisma.like.count({ where: { post: { authorId: user.id } } }),
+      prisma.repost.count({ where: { post: { authorId: user.id } } }),
+    ]);
 
     let isFollowing = false;
     if (meId && meId !== user.id) {
@@ -63,11 +74,14 @@ export async function GET(
             username: true,
             image: true,
             verified: true,
+            premium: true,
+            verifiedColor: true,
+            affiliation: true,
             updatedAt: true,
           },
         },
         likes: true,
-        _count: { select: { likes: true, comments: true } },
+        _count: { select: { likes: true, comments: true, reposts: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -83,6 +97,9 @@ export async function GET(
         name: p.author.name,
         username: p.author.username,
         verified: p.author.verified,
+        premium: p.author.premium,
+        verifiedColor: p.author.verifiedColor,
+        affiliation: p.author.affiliation,
         image: p.author.image
           ? `/api/avatar/${p.author.username}?t=${p.author.updatedAt.getTime()}`
           : null,
@@ -104,11 +121,17 @@ export async function GET(
         image: user.image ? `/api/avatar/${user.username}?t=${t}` : null,
         banner: user.banner ? `/api/banner/${user.username}?t=${t}` : null,
         bio: user.bio,
+        affiliation: user.affiliation,
+        verifiedColor: user.verifiedColor,
         verified: user.verified,
+        premium: user.premium,
         createdAt: user.createdAt,
         _count: {
-          ...user._count,
           followers: followersCount,
+          following: user._count.following,
+          posts: user._count.posts,
+          likes: likesOnPosts,
+          reposts: repostsOnPosts,
         },
         isFollowing,
         isMe: meId === user.id,

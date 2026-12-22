@@ -16,6 +16,10 @@ model User {
   image         String?   @db.Text
   banner        String?   @db.Text
   bio           String?
+  // X-style affiliation: shown next to name as "Teil von @xyz"
+  affiliation   String?
+  // Premium: custom verified badge color (hex, e.g. #1d9bf0)
+  verifiedColor String?
   verified      Boolean   @default(false)
   premium       Boolean   @default(false)
   isAdmin       Boolean   @default(false)

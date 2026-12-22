@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MessageCircle, Repeat2, Share, BarChart2 } from "lucide-react";
+import { Heart, MessageCircle, Repeat2, Share, BarChart2, BadgeCheck } from "lucide-react";
 import { formatTimeAgo } from "@/lib/utils";
 import Link from "next/link";
 
@@ -13,6 +13,7 @@ interface Post {
     name: string | null;
     username: string;
     image: string | null;
+    verified?: boolean;
   };
   _count?: {
     likes: number;
@@ -42,6 +43,9 @@ export default function PostCard({ post }: { post: Post }) {
             >
               {post.author.name}
             </Link>
+            {post.author.verified && (
+              <BadgeCheck className="w-[18px] h-[18px] text-primary flex-shrink-0 fill-primary stroke-black" strokeWidth={1.5} />
+            )}
             <span className="text-muted truncate">
               @{post.author.username}
             </span>

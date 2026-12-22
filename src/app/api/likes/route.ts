@@ -17,6 +17,14 @@ export async function POST(req: Request) {
 
     const userId = (session.user as any).id as string;
 
+    const post = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { authorId: true },
+    });
+    if (!post) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    }
+
     const existing = await prisma.like.findUnique({
       where: { userId_postId: { userId, postId } },
     });
@@ -28,6 +36,22 @@ export async function POST(req: Request) {
     }
 
     await prisma.like.create({ data: { userId, postId } });
+
+    if (post.authorId !== userId) {
+      try {
+        await prisma.notification.create({
+          data: {
+            type: "like",
+            userId: post.authorId,
+            actorId: userId,
+            postId,
+          },
+        });
+      } catch {
+        // ignore
+      }
+    }
+
     const count = await prisma.like.count({ where: { postId } });
     return NextResponse.json({ liked: true, count });
   } catch (error) {

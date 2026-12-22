@@ -3,12 +3,15 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-const MAX_DATA_URL = 600_000; // ~450KB binary after base64
+export const runtime = "nodejs";
+
+// ~200KB data-url is plenty after client compression
+const MAX_DATA_URL = 220_000;
 
 function isOkDataUrl(value: unknown): value is string {
   return (
     typeof value === "string" &&
-    (value.startsWith("data:image/") || value.startsWith("https://")) &&
+    value.startsWith("data:image/") &&
     value.length <= MAX_DATA_URL
   );
 }
@@ -17,7 +20,7 @@ export async function PATCH(req: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
     }
 
     const body = await req.json();
@@ -35,25 +38,42 @@ export async function PATCH(req: Request) {
     if (typeof name === "string" && name.trim()) {
       data.name = name.trim().slice(0, 50);
     }
-    if (image === null) {
-      // keep existing if not sent
-    } else if (isOkDataUrl(image)) {
-      data.image = image;
-    } else if (image !== undefined) {
-      return NextResponse.json(
-        { error: "Profile photo too large or invalid" },
-        { status: 400 }
-      );
+
+    if (image !== undefined && image !== null && image !== "") {
+      if (isOkDataUrl(image)) {
+        data.image = image;
+      } else if (typeof image === "string" && image.startsWith("/api/avatar")) {
+        // already a served URL — ignore (keep existing)
+      } else if (typeof image === "string" && image.startsWith("http")) {
+        // external URL ok if short
+        if (image.length < 500) data.image = image;
+      } else {
+        return NextResponse.json(
+          {
+            error: `Profilbild zu groß oder ungültig (${typeof image === "string" ? image.length : 0} Zeichen). Bitte kleineres Bild wählen.`,
+          },
+          { status: 400 }
+        );
+      }
     }
+
     if (banner === null) {
       data.banner = null;
-    } else if (isOkDataUrl(banner)) {
-      data.banner = banner;
-    } else if (banner !== undefined) {
-      return NextResponse.json(
-        { error: "Banner too large or invalid" },
-        { status: 400 }
-      );
+    } else if (banner !== undefined && banner !== "") {
+      if (isOkDataUrl(banner)) {
+        data.banner = banner;
+      } else if (typeof banner === "string" && banner.startsWith("/api/banner")) {
+        // keep existing
+      } else if (typeof banner === "string" && banner.startsWith("http") && banner.length < 500) {
+        data.banner = banner;
+      } else {
+        return NextResponse.json(
+          {
+            error: `Banner zu groß oder ungültig. Bitte kleineres Bild wählen.`,
+          },
+          { status: 400 }
+        );
+      }
     }
 
     if (Object.keys(data).length > 0) {
@@ -91,11 +111,34 @@ export async function PATCH(req: Request) {
       }
     }
 
-    return NextResponse.json({ ok: true });
+    const updated = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        username: true,
+        name: true,
+        image: true,
+        banner: true,
+        bio: true,
+        updatedAt: true,
+      },
+    });
+
+    return NextResponse.json({
+      ok: true,
+      user: {
+        ...updated,
+        image: updated?.image
+          ? `/api/avatar/${updated.username}?t=${updated.updatedAt.getTime()}`
+          : null,
+        banner: updated?.banner
+          ? `/api/banner/${updated.username}?t=${updated.updatedAt.getTime()}`
+          : null,
+      },
+    });
   } catch (error) {
     console.error("Profile update error:", error);
     return NextResponse.json(
-      { error: "Failed to update profile" },
+      { error: "Profil konnte nicht gespeichert werden" },
       { status: 500 }
     );
   }

@@ -21,9 +21,17 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!process.env.DATABASE_URL) {
+    const dbUrl =
+      process.env.DATABASE_URL ||
+      process.env.SATURN_POSTGRES_URL ||
+      process.env.SATURN_POSTGRES_URL_NON_POOLING;
+
+    if (!dbUrl) {
       return NextResponse.json(
-        { error: "Database not configured. Set DATABASE_URL in Vercel env vars." },
+        {
+          error:
+            "Database not configured. Set DATABASE_URL or SATURN_POSTGRES_URL in Vercel.",
+        },
         { status: 500 }
       );
     }
@@ -67,16 +75,18 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("Registration error:", error);
 
-    // Prisma connection / table errors
     if (error?.code === "P1001" || error?.code === "P1000") {
       return NextResponse.json(
-        { error: "Cannot connect to database. Check DATABASE_URL." },
+        { error: "Cannot connect to database. Check DATABASE_URL / SATURN_POSTGRES_URL." },
         { status: 500 }
       );
     }
     if (error?.code === "P2021" || error?.message?.includes("does not exist")) {
       return NextResponse.json(
-        { error: "Database tables missing. Run: npx prisma db push" },
+        {
+          error:
+            "Database tables missing. Run: npx prisma db push (with your Postgres URL)",
+        },
         { status: 500 }
       );
     }

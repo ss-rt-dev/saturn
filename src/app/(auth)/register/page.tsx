@@ -43,7 +43,8 @@ export default function RegisterPage() {
       if (signInRes?.error) {
         router.push("/login");
       } else {
-        router.push("/");
+        // Go to onboarding instead of home
+        router.push("/onboarding");
         router.refresh();
       }
     } catch {
@@ -61,7 +62,7 @@ export default function RegisterPage() {
         </svg>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center px-8 sm:px-16 lg:px-24 max-w-xl mx-auto">
+      <div className="flex-1 flex flex-col justify-center px-6 sm:px-16 lg:px-24 max-w-xl mx-auto w-full">
         <div className="lg:hidden mb-8">
           <svg viewBox="0 0 24 24" className="w-10 h-10 text-white" fill="currentColor">
             <circle cx="12" cy="12" r="5" />
@@ -69,9 +70,9 @@ export default function RegisterPage() {
           </svg>
         </div>
 
-        <h1 className="text-4xl sm:text-5xl font-bold mb-8 tracking-tight">Join Saturn today</h1>
+        <h1 className="text-3xl sm:text-5xl font-bold mb-8 tracking-tight">Join Saturn today</h1>
 
-        <form onSubmit={handleSubmit} className="space-y-4 max-w-xs">
+        <form onSubmit={handleSubmit} className="space-y-4 max-w-xs w-full">
           {error && (
             <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-2 rounded-md text-sm">{error}</div>
           )}

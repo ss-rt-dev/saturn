@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "sh -c 'export DATABASE_URL=\"${DATABASE_URL:-${SATURN_POSTGRES_URL:-${POSTGRES_URL:-}}}\"; prisma generate && prisma db push --skip-generate && next build'",
+    "build": "sh -c 'export DATABASE_URL=\"${DATABASE_URL:-${SATURN_POSTGRES_URL:-${POSTGRES_URL:-}}}\"; prisma generate && prisma db push --skip-generate && node scripts/seed.js && next build'",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
+    "db:seed": "node scripts/seed.js",
     "db:studio": "prisma studio"
   },
   "dependencies": {

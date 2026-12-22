@@ -37,41 +37,72 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials");
         }
 
+        // Do NOT put large base64 images into the JWT/cookie
         return {
           id: user.id,
           email: user.email,
           name: user.name,
           username: user.username,
-          image: user.image,
           verified: user.verified,
         };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
         token.username = (user as any).username;
         token.verified = (user as any).verified;
-        token.picture = user.image;
         token.name = user.name;
       }
-      // Support session.update() from client after profile edit
-      if (trigger === "update" && session) {
-        if (session.name) token.name = session.name;
-        if (session.image) token.picture = session.image;
+
+      // After profile edit, refresh name/username/verified from DB
+      // (images are loaded in the session callback — never stored in JWT)
+      if (trigger === "update" && token.id) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: {
+              name: true,
+              username: true,
+              verified: true,
+            },
+          });
+          if (dbUser) {
+            token.name = dbUser.name;
+            token.username = dbUser.username;
+            token.verified = dbUser.verified;
+          }
+        } catch {
+          // ignore
+        }
       }
-      // Refresh image/name from DB occasionally is overkill; client update is enough
+
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
+      if (session.user && token.id) {
         (session.user as any).id = token.id;
         (session.user as any).username = token.username;
         (session.user as any).verified = token.verified;
-        session.user.image = (token.picture as string) || session.user.image;
         session.user.name = (token.name as string) || session.user.name;
+
+        // Always load image from DB so uploads persist (JWT is too small for base64)
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: { image: true, name: true, username: true, verified: true },
+          });
+          if (dbUser) {
+            session.user.image = dbUser.image;
+            session.user.name = dbUser.name || session.user.name;
+            (session.user as any).username = dbUser.username;
+            (session.user as any).verified = dbUser.verified;
+          }
+        } catch {
+          // keep token values
+        }
       }
       return session;
     },

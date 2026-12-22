@@ -17,7 +17,7 @@ export function ensureSeedAccounts() {
     running = doEnsure().finally(() => {
       setTimeout(() => {
         running = null;
-      }, 10_000);
+      }, 60_000);
     });
   }
   return running;
@@ -25,7 +25,6 @@ export function ensureSeedAccounts() {
 
 async function doEnsure() {
   try {
-    // 1) Always ensure @saturn exists with known password
     const hashedAdmin = await bcrypt.hash(ADMIN_PASS, 10);
 
     let saturn = await prisma.user.findFirst({
@@ -70,20 +69,17 @@ async function doEnsure() {
     if (!hasPost) {
       await prisma.post.create({
         data: {
-          content:
-            "Welcome to Saturn 🪐 The rings are open. #Saturn #welcome",
+          content: "Welcome to Saturn 🪐 The rings are open. #Saturn #welcome",
           authorId: saturn.id,
         },
       });
     }
 
-    // 2) Minimal suggested accounts (skip errors)
+    // Only a few suggested accounts – sequential, low connection pressure
     const suggested = [
       ["elonmusk", "Elon Musk", "elon"],
       ["vercel", "Vercel", "vercel"],
       ["nextjs", "Next.js", "next"],
-      ["github", "GitHub", "github"],
-      ["openai", "OpenAI", "openai"],
       ["xai", "xAI", "xai"],
       ["nasa", "NASA", "nasa"],
     ] as const;
@@ -116,7 +112,7 @@ async function doEnsure() {
           },
         });
       } catch {
-        // ignore single account failures
+        // skip
       }
     }
 

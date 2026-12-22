@@ -1,13 +1,7 @@
+require("./set-db-url.js");
+
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
-
-if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL =
-    process.env.SATURN_POSTGRES_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.SATURN_POSTGRES_URL_NON_POOLING ||
-    "";
-}
 
 if (!process.env.DATABASE_URL) {
   console.error("Seed: no DATABASE_URL – skip");
@@ -19,139 +13,25 @@ const prisma = new PrismaClient();
 const BOT_PASSWORD = "BotSaturn2026!";
 
 const SUGGESTED_ACCOUNTS = [
-  {
-    username: "elonmusk",
-    name: "Elon Musk",
-    bio: "Mars & cars",
-    verified: true,
-    premium: true,
-    seed: "elon",
-    post: "The rings of Saturn look better every day. #space",
-  },
-  {
-    username: "vercel",
-    name: "Vercel",
-    bio: "Develop. Preview. Ship.",
-    verified: true,
-    premium: true,
-    seed: "vercel",
-    post: "Ship faster. Deploy to the edge. #webdev",
-  },
-  {
-    username: "nextjs",
-    name: "Next.js",
-    bio: "The React Framework",
-    verified: true,
-    premium: true,
-    seed: "next",
-    post: "App Router + Server Components = 🚀 #nextjs",
-  },
-  {
-    username: "github",
-    name: "GitHub",
-    bio: "How people build software",
-    verified: true,
-    premium: true,
-    seed: "github",
-    post: "Build in public. Ship open source. #opensource",
-  },
-  {
-    username: "openai",
-    name: "OpenAI",
-    bio: "AI research and deployment",
-    verified: true,
-    premium: true,
-    seed: "openai",
-    post: "Intelligence is the future. #AI",
-  },
-  {
-    username: "xai",
-    name: "xAI",
-    bio: "Understanding the Universe",
-    verified: true,
-    premium: true,
-    seed: "xai",
-    post: "Grok is built by xAI. #AI #Grok",
-  },
-  {
-    username: "nasa",
-    name: "NASA",
-    bio: "Explore the universe",
-    verified: true,
-    premium: true,
-    seed: "nasa",
-    post: "Saturn's rings never get old. #Saturn #space",
-  },
-  {
-    username: "space",
-    name: "Space",
-    bio: "All things space",
-    verified: true,
-    premium: false,
-    seed: "space",
-    post: "Looking at Titan tonight. #Saturn",
-  },
-];
-
-const BOT_NAMES = [
-  "Luna", "Mars", "Jupiter", "Venus", "Mercury", "Neptune", "Uranus", "Pluto",
-  "Titan", "Enceladus", "Rhea", "Dione", "Tethys", "Iapetus", "Mimas", "Hyperion",
-  "Phoebe", "Janus", "Epimetheus", "Prometheus", "Pandora", "Atlas", "Pan",
-  "Daphnis", "Aegaeon", "Methone", "Anthe", "Pallene", "Telesto", "Calypso",
-  "Helene", "Polydeuces", "Kiviuq", "Ijiraq", "Paaliaq", "Skathi", "Albiorix",
-  "Bebhionn", "Erriapus", "Skoll", "Tarvos", "Greip", "Hyrrokkin", "Kari",
-  "Surtur", "Loge", "Ymir", "Narvi", "Bestla", "Farbauti", "Aegir", "Bergelmir",
-  "Fornjot", "Hati", "Siarnaq", "Thrymr", "Mundilfari", "Suttungr", "Thrymr2",
-  "Orbit", "Ring", "Cassini", "Huygens", "Voyager", "Pioneer", "Galileo",
-  "Kepler", "Hubble", "Webb", "Spitzer", "Chandra", "Comet", "Asteroid",
-  "Nebula", "Quasar", "Pulsar", "Nova", "Supernova", "Galaxy", "Cosmos",
-  "Stellar", "OrbitX", "RingGate", "SaturnFan", "RingWatcher", "MoonDust",
-  "StarSail", "DeepSpace", "VoidWalker", "LightYear", "EventHorizon",
-  "BlackHole", "WhiteDwarf", "RedGiant", "BlueGiant", "Neutron",
-  "Proton", "Electron", "Photon", "Graviton", "Boson", "Fermion",
-];
-
-const BOT_POSTS = [
-  "Just joined Saturn 🪐 #Saturn",
-  "The rings look incredible today. #space",
-  "Anyone else watching the feed? #Saturn",
-  "Good morning from the outer system. #space",
-  "Posting from the rings. #Saturn",
-  "Saturn is the place to be. #social",
-  "Follow for more space vibes. #space",
-  "Day one on Saturn. #Saturn",
-  "Exploring the timeline. #Saturn",
-  "Hello Saturn 👋 #hello",
+  { username: "elonmusk", name: "Elon Musk", bio: "Mars & cars", verified: true, premium: true, seed: "elon", post: "The rings of Saturn look better every day. #space" },
+  { username: "vercel", name: "Vercel", bio: "Develop. Preview. Ship.", verified: true, premium: true, seed: "vercel", post: "Ship faster. Deploy to the edge. #webdev" },
+  { username: "nextjs", name: "Next.js", bio: "The React Framework", verified: true, premium: true, seed: "next", post: "App Router + Server Components = 🚀 #nextjs" },
+  { username: "github", name: "GitHub", bio: "How people build software", verified: true, premium: true, seed: "github", post: "Build in public. Ship open source. #opensource" },
+  { username: "openai", name: "OpenAI", bio: "AI research and deployment", verified: true, premium: true, seed: "openai", post: "Intelligence is the future. #AI" },
+  { username: "xai", name: "xAI", bio: "Understanding the Universe", verified: true, premium: true, seed: "xai", post: "Grok is built by xAI. #AI #Grok" },
+  { username: "nasa", name: "NASA", bio: "Explore the universe", verified: true, premium: true, seed: "nasa", post: "Saturn's rings never get old. #Saturn #space" },
+  { username: "space", name: "Space", bio: "All things space", verified: true, premium: false, seed: "space", post: "Looking at Titan tonight. #Saturn" },
 ];
 
 async function ensureUser(data) {
   const existing = await prisma.user.findFirst({
     where: {
-      OR: [
-        { email: data.email },
-        { username: data.username.toLowerCase() },
-      ],
+      OR: [{ email: data.email }, { username: data.username.toLowerCase() }],
     },
   });
-  if (existing) {
-    // keep username lowercase for lookups
-    if (existing.username !== data.username.toLowerCase()) {
-      try {
-        return await prisma.user.update({
-          where: { id: existing.id },
-          data: { username: data.username.toLowerCase() },
-        });
-      } catch {
-        return existing;
-      }
-    }
-    return existing;
-  }
+  if (existing) return existing;
   return prisma.user.create({
-    data: {
-      ...data,
-      username: data.username.toLowerCase(),
-    },
+    data: { ...data, username: data.username.toLowerCase() },
   });
 }
 
@@ -161,10 +41,6 @@ async function main() {
   const email = "admin@saturn-social.de";
   const username = "saturn";
   const password = "Jopo23%?06";
-  const name = "Saturn";
-  const image =
-    "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=e8a317";
-
   const hashedAdmin = await bcrypt.hash(password, 10);
   const hashedBot = await bcrypt.hash(BOT_PASSWORD, 8);
 
@@ -179,18 +55,19 @@ async function main() {
         verified: true,
         premium: true,
         isAdmin: true,
-        name,
+        name: "Saturn",
         username,
         email,
         password: hashedAdmin,
-        image,
+        image:
+          "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=e8a317",
       },
     });
-    console.log("Updated @saturn — bio preserved");
+    console.log("Updated @saturn");
   } else {
     user = await prisma.user.create({
       data: {
-        name,
+        name: "Saturn",
         username,
         email,
         password: hashedAdmin,
@@ -198,15 +75,14 @@ async function main() {
         premium: true,
         isAdmin: true,
         bio: "Official Saturn account. Admin · Premium.",
-        image,
+        image:
+          "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=e8a317",
       },
     });
     console.log("Created @saturn");
   }
 
-  const existingPost = await prisma.post.findFirst({
-    where: { authorId: user.id },
-  });
+  const existingPost = await prisma.post.findFirst({ where: { authorId: user.id } });
   if (!existingPost) {
     await prisma.post.create({
       data: {
@@ -215,10 +91,8 @@ async function main() {
         authorId: user.id,
       },
     });
-    console.log("Welcome post created");
   }
 
-  // Suggested accounts (must exist for onboarding)
   for (const s of SUGGESTED_ACCOUNTS) {
     try {
       const u = await ensureUser({
@@ -233,37 +107,33 @@ async function main() {
       });
       const hasPost = await prisma.post.findFirst({ where: { authorId: u.id } });
       if (!hasPost) {
-        await prisma.post.create({
-          data: { content: s.post, authorId: u.id },
-        });
+        await prisma.post.create({ data: { content: s.post, authorId: u.id } });
       }
     } catch (e) {
-      console.error("Suggested account error", s.username, e.message);
+      console.error("Suggested", s.username, e.message);
     }
   }
   console.log("Suggested accounts ready");
 
-  // Bot followers (up to 100)
+  // Only create a few bots during build to avoid connection storms
   let existingFollowers = 0;
   try {
     existingFollowers = await prisma.follow.count({
       where: { followingId: user.id },
     });
-  } catch (e) {
-    console.error("Follow count error", e.message);
-  }
+  } catch {}
 
-  if (existingFollowers < 100) {
-    const need = Math.min(100 - existingFollowers, 100);
+  const TARGET_BOTS = 25; // keep seed light – rest via /api/setup if needed
+  if (existingFollowers < TARGET_BOTS) {
+    const need = TARGET_BOTS - existingFollowers;
     console.log(`Creating ${need} bot followers…`);
     for (let i = 0; i < need; i++) {
       const idx = existingFollowers + i;
-      const baseName = BOT_NAMES[idx % BOT_NAMES.length];
-      const uname = `${baseName.toLowerCase().replace(/[^a-z0-9]/g, "")}${idx}`;
+      const uname = `explorer${idx}`;
       try {
         const bot = await ensureUser({
-          name: `${baseName} ${idx + 1}`,
-          username: uname.slice(0, 20),
+          name: `Explorer ${idx + 1}`,
+          username: uname,
           email: `bot${idx}@saturn.bot`,
           password: hashedBot,
           verified: false,
@@ -271,7 +141,6 @@ async function main() {
           bio: `Explorer on Saturn · bot ${idx + 1}`,
           image: `https://api.dicebear.com/7.x/bottts/svg?seed=${uname}`,
         });
-
         await prisma.follow.upsert({
           where: {
             followerId_followingId: {
@@ -282,34 +151,30 @@ async function main() {
           create: { followerId: bot.id, followingId: user.id },
           update: {},
         });
-
-        const hasPost = await prisma.post.findFirst({
-          where: { authorId: bot.id },
-        });
+        const hasPost = await prisma.post.findFirst({ where: { authorId: bot.id } });
         if (!hasPost) {
           await prisma.post.create({
             data: {
-              content: BOT_POSTS[idx % BOT_POSTS.length],
+              content: `Hello Saturn from ${uname} 🪐 #Saturn`,
               authorId: bot.id,
             },
           });
         }
       } catch (e) {
-        console.error(`Bot ${idx} error:`, e.message);
+        console.error(`Bot ${idx}:`, e.message);
       }
     }
-    console.log("Bot followers ready");
-  } else {
-    console.log(`Already have ${existingFollowers} followers for @saturn`);
   }
 
   const totalUsers = await prisma.user.count();
-  console.log(`Seed done. Users in DB: ${totalUsers}`);
+  console.log(`Seed done. Users: ${totalUsers}`);
 }
 
 main()
   .catch((e) => {
-    console.error("Seed error:", e);
-    process.exit(0);
+    console.error("Seed error:", e.message || e);
   })
-  .finally(() => prisma.$disconnect());
+  .finally(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });

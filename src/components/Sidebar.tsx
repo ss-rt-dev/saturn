@@ -84,10 +84,13 @@ export default function Sidebar() {
             })}
           </nav>
 
-          <button className="mt-4 w-full bg-primary hover:bg-primary-hover text-white font-bold py-3 px-3 xl:px-4 rounded-full text-lg transition-colors flex items-center justify-center gap-2">
+          <Link
+            href="/#compose"
+            className="mt-4 w-full bg-primary hover:bg-primary-hover text-black font-bold py-3 px-3 xl:px-4 rounded-full text-lg transition-colors flex items-center justify-center gap-2"
+          >
             <PenSquare className="w-5 h-5 xl:hidden" />
             <span className="hidden xl:inline">Post</span>
-          </button>
+          </Link>
         </div>
 
         {session?.user && (
@@ -107,7 +110,10 @@ export default function Sidebar() {
               <p className="font-bold text-sm truncate flex items-center gap-1">
                 {session.user.name}
                 {(session.user as any).verified && (
-                  <BadgeCheck className="w-4 h-4 text-primary fill-primary stroke-black shrink-0" strokeWidth={1.5} />
+                  <BadgeCheck
+                    className="w-4 h-4 text-primary fill-primary stroke-black shrink-0"
+                    strokeWidth={1.5}
+                  />
                 )}
               </p>
               <p className="text-muted text-sm truncate">

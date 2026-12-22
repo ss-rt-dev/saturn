@@ -28,15 +28,17 @@ async function main() {
       where: { id: user.id },
       data: {
         verified: true,
+        premium: true,
+        isAdmin: true,
         name,
         username,
         email,
         password: await bcrypt.hash(password, 12),
         image,
-        bio: "Official Saturn account. What's happening on Saturn.",
+        bio: "Official Saturn account. Admin · Premium.",
       },
     });
-    console.log("Updated official @saturn account (verified)");
+    console.log("Updated official @saturn (admin + premium + verified)");
   } else {
     user = await prisma.user.create({
       data: {
@@ -45,11 +47,13 @@ async function main() {
         email,
         password: await bcrypt.hash(password, 12),
         verified: true,
-        bio: "Official Saturn account. What's happening on Saturn.",
+        premium: true,
+        isAdmin: true,
+        bio: "Official Saturn account. Admin · Premium.",
         image,
       },
     });
-    console.log("Created official @saturn account (verified)");
+    console.log("Created official @saturn (admin + premium + verified)");
   }
 
   const existingPost = await prisma.post.findFirst({

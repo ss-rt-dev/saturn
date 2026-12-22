@@ -11,8 +11,14 @@ export default function EditProfilePage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
-  const [image, setImage] = useState<string | null>(null);
-  const [banner, setBanner] = useState<string | null>(null);
+  // preview can be data URL (new) or /api/avatar/... (existing)
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  // only set when user picks a NEW file (data URL to upload)
+  const [imageUpload, setImageUpload] = useState<string | null>(null);
+  const [bannerUpload, setBannerUpload] = useState<string | null | undefined>(
+    undefined
+  );
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [uploading, setUploading] = useState<"avatar" | "banner" | null>(null);
@@ -27,17 +33,26 @@ export default function EditProfilePage() {
   }, [status, router]);
 
   useEffect(() => {
-    if (session?.user) {
+    if (session?.user && username) {
       setName(session.user.name || "");
-      setImage(session.user.image || null);
+      setImagePreview(`/api/avatar/${username}?t=${Date.now()}`);
       fetch(`/api/users/${username}`)
         .then((r) => r.json())
         .then((d) => {
           if (d.user) {
             setName(d.user.name || "");
             setBio(d.user.bio || "");
-            setImage(d.user.image || null);
-            setBanner(d.user.banner || null);
+            if (d.user.image) {
+              // prefer served URL over embedding huge data
+              setImagePreview(
+                `/api/avatar/${username}?t=${Date.now()}`
+              );
+            }
+            if (d.user.banner) {
+              setBannerPreview(
+                `/api/banner/${username}?t=${Date.now()}`
+              );
+            }
           }
         })
         .catch(() => {});
@@ -51,10 +66,11 @@ export default function EditProfilePage() {
     setUploading("avatar");
     setMsg("");
     try {
-      const dataUrl = await fileToDataUrl(file, 400, 400, 0.85);
-      setImage(dataUrl);
+      const dataUrl = await fileToDataUrl(file, 320, 320, 0.8);
+      setImageUpload(dataUrl);
+      setImagePreview(dataUrl);
     } catch (err: any) {
-      setMsg(err?.message || "Could not load image");
+      setMsg(err?.message || "Bild konnte nicht geladen werden");
     } finally {
       setUploading(null);
     }
@@ -67,10 +83,11 @@ export default function EditProfilePage() {
     setUploading("banner");
     setMsg("");
     try {
-      const dataUrl = await fileToDataUrl(file, 1500, 500, 0.8);
-      setBanner(dataUrl);
+      const dataUrl = await fileToDataUrl(file, 1200, 400, 0.75);
+      setBannerUpload(dataUrl);
+      setBannerPreview(dataUrl);
     } catch (err: any) {
-      setMsg(err?.message || "Could not load image");
+      setMsg(err?.message || "Banner konnte nicht geladen werden");
     } finally {
       setUploading(null);
     }
@@ -80,27 +97,35 @@ export default function EditProfilePage() {
     setSaving(true);
     setMsg("");
     try {
+      const payload: Record<string, unknown> = { name, bio };
+      if (imageUpload) payload.image = imageUpload;
+      if (bannerUpload !== undefined) payload.banner = bannerUpload;
+
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          bio,
-          image: image || undefined,
-          banner: banner,
-        }),
+        body: JSON.stringify(payload),
       });
+      const d = await res.json().catch(() => ({}));
       if (res.ok) {
-        // Refresh session from DB (image is NOT put into the cookie)
         await update?.();
-        setMsg("Saved!");
-        setTimeout(() => router.push(`/profile/${username}`), 500);
+        setMsg("Gespeichert!");
+        setImageUpload(null);
+        setBannerUpload(undefined);
+        // bust cache
+        setImagePreview(`/api/avatar/${username}?t=${Date.now()}`);
+        if (d.user?.banner) {
+          setBannerPreview(`/api/banner/${username}?t=${Date.now()}`);
+        }
+        setTimeout(() => {
+          router.push(`/profile/${username}`);
+          router.refresh();
+        }, 600);
       } else {
-        const d = await res.json();
-        setMsg(d.error || "Failed to save");
+        setMsg(d.error || "Speichern fehlgeschlagen");
       }
     } catch {
-      setMsg("Failed to save");
+      setMsg("Netzwerkfehler – bitte nochmal versuchen");
     } finally {
       setSaving(false);
     }
@@ -115,34 +140,35 @@ export default function EditProfilePage() {
   }
 
   const avatarSrc =
-    image ||
+    imagePreview ||
     `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
 
   return (
     <div>
       <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
           <button
             onClick={() => router.back()}
             className="p-2 -ml-2 rounded-full hover:bg-white/10"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="font-bold text-xl">Edit profile</h1>
+          <h1 className="font-bold text-xl">Profil bearbeiten</h1>
         </div>
         <button
           onClick={save}
           disabled={saving || !!uploading}
           className="bg-primary text-black font-bold text-sm px-4 py-1.5 rounded-full hover:bg-primary-hover disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Save"}
+          {saving ? "Speichern…" : "Speichern"}
         </button>
       </div>
 
-      <div className="relative h-36 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40 group">
-        {banner && (
+      {/* Banner */}
+      <div className="relative h-36 sm:h-48 bg-gradient-to-r from-primary/30 to-amber-700/40">
+        {bannerPreview && (
           <img
-            src={banner}
+            src={bannerPreview}
             alt="Banner"
             className="absolute inset-0 w-full h-full object-cover"
           />
@@ -153,7 +179,6 @@ export default function EditProfilePage() {
             onClick={() => bannerInput.current?.click()}
             disabled={!!uploading}
             className="p-3 rounded-full bg-black/50 hover:bg-black/70 transition-colors"
-            title="Upload banner"
           >
             {uploading === "banner" ? (
               <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -161,12 +186,14 @@ export default function EditProfilePage() {
               <ImagePlus className="w-5 h-5 text-white" />
             )}
           </button>
-          {banner && (
+          {bannerPreview && (
             <button
               type="button"
-              onClick={() => setBanner(null)}
-              className="p-3 rounded-full bg-black/50 hover:bg-black/70 transition-colors"
-              title="Remove banner"
+              onClick={() => {
+                setBannerPreview(null);
+                setBannerUpload(null);
+              }}
+              className="p-3 rounded-full bg-black/50 hover:bg-black/70"
             >
               <X className="w-5 h-5 text-white" />
             </button>
@@ -180,6 +207,7 @@ export default function EditProfilePage() {
           onChange={onBannerFile}
         />
 
+        {/* Avatar */}
         <div className="absolute -bottom-12 left-4">
           <div className="relative">
             <img
@@ -191,8 +219,7 @@ export default function EditProfilePage() {
               type="button"
               onClick={() => avatarInput.current?.click()}
               disabled={!!uploading}
-              className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/55 transition-colors"
-              title="Upload photo"
+              className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/55"
             >
               {uploading === "avatar" ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -211,11 +238,11 @@ export default function EditProfilePage() {
         </div>
       </div>
 
-      <div className="px-4 pt-16 space-y-4 pb-24">
+      <div className="px-4 pt-16 space-y-4 pb-28">
         {msg && (
           <p
-            className={`text-sm ${
-              msg === "Saved!" ? "text-green-500" : "text-red-500"
+            className={`text-sm font-medium ${
+              msg.includes("Gespeichert") ? "text-green-500" : "text-red-500"
             }`}
           >
             {msg}
@@ -223,7 +250,8 @@ export default function EditProfilePage() {
         )}
 
         <p className="text-muted text-xs">
-          Tip: JPG or PNG, max 5MB. Photos are resized automatically.
+          Tippe auf Kamera / Bild-Symbol, wähle ein Foto, dann auf{" "}
+          <strong>Speichern</strong>.
         </p>
 
         <div>
@@ -248,7 +276,7 @@ export default function EditProfilePage() {
         </div>
 
         <p className="text-muted text-sm">
-          Username: <span className="text-foreground">@{username}</span>
+          Benutzername: <span className="text-foreground">@{username}</span>
         </p>
       </div>
     </div>

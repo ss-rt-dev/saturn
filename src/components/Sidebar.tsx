@@ -39,23 +39,11 @@ export default function Sidebar() {
             href="/"
             className="flex items-center justify-center w-[50px] h-[50px] rounded-full hover:bg-white/10 transition-colors mb-1"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-8 h-8 text-white"
-              fill="currentColor"
-            >
-              <circle cx="12" cy="12" r="5" />
-              <ellipse
-                cx="12"
-                cy="12"
-                rx="10"
-                ry="3.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                transform="rotate(-20 12 12)"
-              />
-            </svg>
+            <img
+              src="/assets/logo-white.svg"
+              alt="Saturn"
+              className="w-8 h-8"
+            />
           </Link>
 
           <nav className="mt-1 space-y-0.5">
@@ -101,10 +89,10 @@ export default function Sidebar() {
             <img
               src={
                 session.user.image ||
-                `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.name}`
+                `https://api.dicebear.com/7.x/avataaars/svg?seed=${(session.user as any).username || session.user.name}`
               }
               alt=""
-              className="w-10 h-10 rounded-full bg-gray-700 shrink-0"
+              className="w-10 h-10 rounded-full bg-gray-700 shrink-0 object-cover"
             />
             <div className="hidden xl:block flex-1 min-w-0">
               <p className="font-bold text-sm truncate flex items-center gap-1">

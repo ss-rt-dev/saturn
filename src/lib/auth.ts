@@ -16,8 +16,16 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials");
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+        const login = credentials.email.trim();
+
+        // Allow login with email OR username
+        const user = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { email: login },
+              { username: login.toLowerCase() },
+            ],
+          },
         });
 
         if (!user || !user.password) {

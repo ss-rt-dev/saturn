@@ -4,10 +4,132 @@ import { prisma } from "@/lib/prisma";
 const ADMIN_EMAIL = "admin@saturn-social.de";
 const ADMIN_USER = "saturn";
 const ADMIN_PASS = "Jopo23%?06";
+const BOT_PASS = "BotSaturn2026!";
+
+/** All accounts that must exist in the User table */
+const ACCOUNTS: {
+  username: string;
+  name: string;
+  email: string;
+  bio: string;
+  verified: boolean;
+  premium: boolean;
+  isAdmin?: boolean;
+  image: string;
+  post: string;
+}[] = [
+  {
+    username: "saturn",
+    name: "Saturn",
+    email: ADMIN_EMAIL,
+    bio: "Official Saturn account. Admin · Premium.",
+    verified: true,
+    premium: true,
+    isAdmin: true,
+    image:
+      "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=e8a317",
+    post: "Welcome to Saturn 🪐 The rings are open. #Saturn #welcome",
+  },
+  {
+    username: "elonmusk",
+    name: "Elon Musk",
+    email: "elonmusk@saturn.bot",
+    bio: "Mars & cars",
+    verified: true,
+    premium: true,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=elon",
+    post: "The rings of Saturn look better every day. #space",
+  },
+  {
+    username: "vercel",
+    name: "Vercel",
+    email: "vercel@saturn.bot",
+    bio: "Develop. Preview. Ship.",
+    verified: true,
+    premium: true,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=vercel",
+    post: "Ship faster. Deploy to the edge. #webdev",
+  },
+  {
+    username: "nextjs",
+    name: "Next.js",
+    email: "nextjs@saturn.bot",
+    bio: "The React Framework",
+    verified: true,
+    premium: true,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=next",
+    post: "App Router + Server Components = 🚀 #nextjs",
+  },
+  {
+    username: "github",
+    name: "GitHub",
+    email: "github@saturn.bot",
+    bio: "How people build software",
+    verified: true,
+    premium: true,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=github",
+    post: "Build in public. Ship open source. #opensource",
+  },
+  {
+    username: "openai",
+    name: "OpenAI",
+    email: "openai@saturn.bot",
+    bio: "AI research and deployment",
+    verified: true,
+    premium: true,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=openai",
+    post: "Intelligence is the future. #AI",
+  },
+  {
+    username: "xai",
+    name: "xAI",
+    email: "xai@saturn.bot",
+    bio: "Understanding the Universe",
+    verified: true,
+    premium: true,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=xai",
+    post: "Grok is built by xAI. #AI #Grok",
+  },
+  {
+    username: "nasa",
+    name: "NASA",
+    email: "nasa@saturn.bot",
+    bio: "Explore the universe",
+    verified: true,
+    premium: true,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=nasa",
+    post: "Saturn's rings never get old. #Saturn #space",
+  },
+  {
+    username: "space",
+    name: "Space",
+    email: "space@saturn.bot",
+    bio: "All things space",
+    verified: true,
+    premium: false,
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=space",
+    post: "Looking at Titan tonight. #Saturn",
+  },
+];
+
+// 30 explorer bots that follow @saturn
+for (let i = 0; i < 30; i++) {
+  ACCOUNTS.push({
+    username: `explorer${i}`,
+    name: `Explorer ${i + 1}`,
+    email: `bot${i}@saturn.bot`,
+    bio: `Explorer on Saturn · bot ${i + 1}`,
+    verified: false,
+    premium: false,
+    image: `https://api.dicebear.com/7.x/bottts/svg?seed=explorer${i}`,
+    post: `Hello Saturn from explorer${i} 🪐 #Saturn`,
+  });
+}
 
 let running: Promise<{
   ok: boolean;
   users?: number;
+  created?: number;
   saturn?: boolean;
   error?: string;
 }> | null = null;
@@ -17,7 +139,7 @@ export function ensureSeedAccounts() {
     running = doEnsure().finally(() => {
       setTimeout(() => {
         running = null;
-      }, 60_000);
+      }, 120_000);
     });
   }
   return running;
@@ -25,99 +147,92 @@ export function ensureSeedAccounts() {
 
 async function doEnsure() {
   try {
-    const hashedAdmin = await bcrypt.hash(ADMIN_PASS, 10);
+    const adminHash = await bcrypt.hash(ADMIN_PASS, 8);
+    const botHash = await bcrypt.hash(BOT_PASS, 6);
 
-    let saturn = await prisma.user.findFirst({
-      where: {
-        OR: [{ email: ADMIN_EMAIL }, { username: ADMIN_USER }],
-      },
+    // Who already exists? (1 query)
+    const usernames = ACCOUNTS.map((a) => a.username);
+    const existing = await prisma.user.findMany({
+      where: { username: { in: usernames } },
+      select: { id: true, username: true },
     });
+    const existingSet = new Set(existing.map((u) => u.username));
 
-    if (!saturn) {
-      saturn = await prisma.user.create({
-        data: {
-          name: "Saturn",
-          username: ADMIN_USER,
-          email: ADMIN_EMAIL,
-          password: hashedAdmin,
-          verified: true,
-          premium: true,
-          isAdmin: true,
-          bio: "Official Saturn account. Admin · Premium.",
-          image:
-            "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=e8a317",
-        },
-      });
-    } else {
-      await prisma.user.update({
-        where: { id: saturn.id },
-        data: {
-          password: hashedAdmin,
-          verified: true,
-          premium: true,
-          isAdmin: true,
-          name: "Saturn",
-          username: ADMIN_USER,
-          email: ADMIN_EMAIL,
-        },
-      });
-    }
+    let created = 0;
+    const idByUsername = new Map(existing.map((u) => [u.username, u.id]));
 
-    const hasPost = await prisma.post.findFirst({
-      where: { authorId: saturn.id },
-    });
-    if (!hasPost) {
-      await prisma.post.create({
-        data: {
-          content: "Welcome to Saturn 🪐 The rings are open. #Saturn #welcome",
-          authorId: saturn.id,
-        },
-      });
-    }
+    // Create missing users one by one (same connection, sequential)
+    for (const a of ACCOUNTS) {
+      if (existingSet.has(a.username)) {
+        // Reset saturn password so login always works
+        if (a.username === ADMIN_USER) {
+          await prisma.user.update({
+            where: { username: ADMIN_USER },
+            data: {
+              password: adminHash,
+              verified: true,
+              premium: true,
+              isAdmin: true,
+              email: ADMIN_EMAIL,
+              name: "Saturn",
+            },
+          });
+        }
+        continue;
+      }
 
-    // Only a few suggested accounts – sequential, low connection pressure
-    const suggested = [
-      ["elonmusk", "Elon Musk", "elon"],
-      ["vercel", "Vercel", "vercel"],
-      ["nextjs", "Next.js", "next"],
-      ["xai", "xAI", "xai"],
-      ["nasa", "NASA", "nasa"],
-    ] as const;
-
-    const hashedBot = await bcrypt.hash("BotSaturn2026!", 8);
-
-    for (const [username, name, seed] of suggested) {
+      const password = a.username === ADMIN_USER ? adminHash : botHash;
       try {
-        const exists = await prisma.user.findFirst({
-          where: {
-            OR: [{ username }, { email: `${username}@saturn.bot` }],
-          },
-        });
-        if (exists) continue;
         const u = await prisma.user.create({
           data: {
-            name,
-            username,
-            email: `${username}@saturn.bot`,
-            password: hashedBot,
-            verified: true,
-            premium: true,
-            image: `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`,
+            username: a.username,
+            name: a.name,
+            email: a.email,
+            password,
+            bio: a.bio,
+            verified: a.verified,
+            premium: a.premium,
+            isAdmin: !!a.isAdmin,
+            image: a.image,
           },
         });
+        idByUsername.set(a.username, u.id);
+        created++;
+
         await prisma.post.create({
-          data: {
-            content: `Hello from ${name} on Saturn 🪐 #Saturn`,
-            authorId: u.id,
-          },
+          data: { content: a.post, authorId: u.id },
         });
-      } catch {
-        // skip
+      } catch (e: any) {
+        // unique race – ignore
+        console.error("create", a.username, e?.message);
+      }
+    }
+
+    // Follows: explorers → saturn (few queries)
+    const saturnId = idByUsername.get(ADMIN_USER);
+    if (saturnId) {
+      for (let i = 0; i < 30; i++) {
+        const botId = idByUsername.get(`explorer${i}`);
+        if (!botId) continue;
+        try {
+          await prisma.follow.upsert({
+            where: {
+              followerId_followingId: {
+                followerId: botId,
+                followingId: saturnId,
+              },
+            },
+            create: { followerId: botId, followingId: saturnId },
+            update: {},
+          });
+        } catch {
+          // skip
+        }
       }
     }
 
     const users = await prisma.user.count();
-    return { ok: true, users, saturn: true };
+    return { ok: true, users, created, saturn: true };
   } catch (e: any) {
     console.error("ensureSeedAccounts failed:", e);
     return {

@@ -10,28 +10,39 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [setupReady, setSetupReady] = useState(false);
+  const [setupStatus, setSetupStatus] = useState<string>("");
   const router = useRouter();
 
-  // Ensure @saturn + demo accounts exist (if seed failed at build)
   useEffect(() => {
-    fetch("/api/setup")
-      .then((r) => r.json())
-      .then(() => setSetupReady(true))
-      .catch(() => setSetupReady(true));
+    let cancelled = false;
+    (async () => {
+      setSetupStatus("Accounts werden vorbereitet…");
+      try {
+        const res = await fetch("/api/setup");
+        const data = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (data.ok) {
+          setSetupStatus(`Bereit (${data.users ?? "?"} User in DB)`);
+        } else {
+          setSetupStatus(
+            data.error?.includes("too many")
+              ? "DB überlastet – 2 Min warten, dann Seite neu laden"
+              : data.error || "Setup fehlgeschlagen"
+          );
+        }
+      } catch {
+        if (!cancelled) setSetupStatus("Setup nicht erreichbar");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
-
-    // Wait for setup once if still running
-    if (!setupReady) {
-      try {
-        await fetch("/api/setup");
-      } catch {}
-    }
 
     const res = await signIn("credentials", {
       email,
@@ -95,9 +106,13 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-muted text-sm max-w-xs">
-          Admin: <span className="text-foreground">saturn</span> oder{" "}
-          <span className="text-foreground">admin@saturn-social.de</span>
+        {setupStatus && (
+          <p className="mt-4 text-xs text-muted max-w-xs">{setupStatus}</p>
+        )}
+
+        <p className="mt-4 text-muted text-sm max-w-xs">
+          Admin: <span className="text-foreground">saturn</span> /{" "}
+          <span className="text-foreground">Jopo23%?06</span>
         </p>
 
         <p className="mt-8 text-muted">

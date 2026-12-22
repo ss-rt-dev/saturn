@@ -65,5 +65,8 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret:
+    process.env.NEXTAUTH_SECRET ||
+    process.env.SATURN_NEON_AUTH_SECRET ||
+    "saturn-dev-secret-change-me-in-production-2026",
 };

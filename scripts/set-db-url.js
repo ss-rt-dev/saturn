@@ -1,34 +1,39 @@
 /**
- * Build-time: set process env DATABASE_URL from SATURN_* first.
+ * Build-time: set DATABASE_URL from SATURN_DB* / SATURN_* / postgres envs.
  */
-const candidates = [
-  process.env.SATURN_POSTGRES_PRISMA_URL,
-  process.env.SATURN_POSTGRES_URL,
-  process.env.SATURN_DATABASE_URL,
-  process.env.DATABASE_URL,
-  process.env.POSTGRES_PRISMA_URL,
-  process.env.POSTGRES_URL,
-  process.env.NEON_DATABASE_URL,
-  process.env.SATURN_POSTGRES_URL_NON_POOLING,
-  process.env.POSTGRES_URL_NON_POOLING,
-];
+const env = process.env;
+const candidates = [];
 
-function score(url) {
-  let s = 0;
-  const lower = String(url).toLowerCase();
-  if (lower.includes("-pooler") || lower.includes("pgbouncer")) s += 50;
-  if (lower.includes("prisma_migration")) s -= 100;
-  return s;
+for (const [key, value] of Object.entries(env)) {
+  if (!value || typeof value !== "string") continue;
+  if (!value.startsWith("postgres")) continue;
+
+  const k = key.toUpperCase().replace(/-/g, "_");
+  let rank = 0;
+
+  if (k.startsWith("SATURN_DB") || k.startsWith("SATURN_DATABASE")) rank += 100;
+  else if (k.startsWith("SATURN_POSTGRES")) rank += 90;
+  else if (k.startsWith("SATURN_")) rank += 70;
+  else if (k === "DATABASE_URL" || k.startsWith("POSTGRES")) rank += 20;
+  else continue;
+
+  if (k.includes("PRISMA") || k.includes("POOLED") || k.includes("POOLER")) rank += 30;
+  if (k.includes("UNPOOLED") || k.includes("NON_POOLING") || k.includes("DIRECT"))
+    rank -= 40;
+  if (value.toLowerCase().includes("-pooler") || value.toLowerCase().includes("pgbouncer"))
+    rank += 50;
+  if (value.toLowerCase().includes("prisma_migration")) rank -= 100;
+
+  candidates.push({ key, url: value, rank });
 }
 
-const available = candidates.filter(Boolean);
-if (available.length === 0) {
-  console.warn("[set-db-url] No database URL found in env");
+if (candidates.length === 0) {
+  console.warn("[set-db-url] No postgres URL found in env");
   process.exit(0);
 }
 
-available.sort((a, b) => score(b) - score(a));
-let url = available[0];
+candidates.sort((a, b) => b.rank - a.rank);
+let url = candidates[0].url;
 
 try {
   const u = new URL(url);
@@ -40,17 +45,13 @@ try {
   if (!u.searchParams.has("sslmode")) u.searchParams.set("sslmode", "require");
   url = u.toString();
 } catch {
-  // keep as-is
+  // keep
 }
 
 process.env.DATABASE_URL = url;
-console.log(
-  "[set-db-url] DATABASE_URL set from env (host:",
-  (() => {
-    try {
-      return new URL(url).hostname;
-    } catch {
-      return "?";
-    }
-  })() + ")"
-);
+
+let host = "?";
+try {
+  host = new URL(url).hostname;
+} catch {}
+console.log(`[set-db-url] using ${candidates[0].key} → host ${host}`);

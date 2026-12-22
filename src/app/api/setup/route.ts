@@ -1,26 +1,77 @@
 import { NextResponse } from "next/server";
 import { ensureSeedAccounts } from "@/lib/ensure-seed";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/**
- * Creates official + human-looking accounts if missing.
- * Call ONCE after deploy. Do not spam – uses the DB connection pool.
- */
 export async function GET() {
   try {
+    // Detect missing DATABASE_URL early
+    const hasUrl =
+      process.env.DATABASE_URL ||
+      Object.keys(process.env).some(
+        (k) =>
+          k.toUpperCase().replace(/-/g, "_").startsWith("SATURN") &&
+          typeof process.env[k] === "string" &&
+          process.env[k]!.startsWith("postgres")
+      );
+
+    if (!hasUrl) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Keine Datenbank-URL gefunden",
+          hint: "In Vercel eine SATURN_DB / SATURN_POSTGRES Variable mit Pooler-URL setzen, dann Redeploy.",
+        },
+        { status: 500 }
+      );
+    }
+
+    // Tables missing?
+    try {
+      await prisma.user.findFirst({ select: { id: true } });
+    } catch (e: any) {
+      const msg = e?.message || String(e);
+      if (/does not exist|P2021|relation/i.test(msg)) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "Tabellen fehlen noch",
+            hint: "Redeploy auslösen – beim Build läuft prisma db push. Danach erneut 'Datenbank vorbereiten' klicken.",
+          },
+          { status: 500 }
+        );
+      }
+      if (/too many connections/i.test(msg)) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: msg,
+            hint: "Pooler-URL nutzen, 2 Min warten, einmal retry.",
+          },
+          { status: 500 }
+        );
+      }
+      return NextResponse.json(
+        {
+          ok: false,
+          error: msg,
+          hint: "SATURN_DB* Pooler-URL in Vercel prüfen und Redeploy.",
+        },
+        { status: 500 }
+      );
+    }
+
     const result = await ensureSeedAccounts();
     if (!result.ok) {
-      const msg = result.error || "Setup failed";
-      const tooMany = /too many connections/i.test(msg);
       return NextResponse.json(
         {
           ...result,
-          hint: tooMany
-            ? "Deine DATABASE_URL nutzt vermutlich die Role prisma_migration (Limit ~1–5). In Vercel/Neon die POOLED App-URL setzen (Host oft mit -pooler, User NICHT prisma_migration). 3 Min warten, dann EINMAL /api/setup."
-            : "Check DATABASE_URL. Run npx prisma db push once when connections are free.",
+          hint:
+            result.hint ||
+            "Redeploy (db push) und SATURN_DB Pooler-URL prüfen.",
         },
         { status: 500 }
       );
@@ -32,7 +83,7 @@ export async function GET() {
       {
         ok: false,
         error: error?.message || "Setup failed",
-        hint: "Use pooled DATABASE_URL, wait for free connections, retry once.",
+        hint: "Redeploy und Pooler-URL prüfen.",
       },
       { status: 500 }
     );

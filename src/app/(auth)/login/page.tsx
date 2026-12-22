@@ -91,17 +91,12 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-4 text-muted text-sm max-w-xs">
-          Admin: <span className="text-white">saturn</span> /{" "}
-          <span className="text-white">Jopo23%?06</span>
-        </p>
-
         <button
           type="button"
           onClick={runSetup}
-          className="mt-4 text-sm text-white underline underline-offset-2 text-left max-w-xs"
+          className="mt-6 text-sm text-muted hover:text-white transition-colors text-left max-w-xs"
         >
-          DB Setup einmal ausführen
+          Datenbank vorbereiten
         </button>
         {setupMsg && (
           <p className="mt-2 text-xs text-muted max-w-xs whitespace-pre-wrap">{setupMsg}</p>

@@ -34,6 +34,8 @@ function mapAuthor(author: {
   };
 }
 
+const MAX_POST_IMAGE = 220_000;
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
@@ -52,10 +54,10 @@ export async function GET() {
       take: 50,
     });
 
-    // also surface recent reposts of others as feed items? keep simple: original posts only
     const mapped = posts.map((p) => ({
       id: p.id,
       content: p.content,
+      image: p.image,
       createdAt: p.createdAt,
       author: mapAuthor(p.author),
       _count: p._count,
@@ -82,25 +84,38 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { content } = body;
+    const { content, image } = body;
 
-    if (!content || content.trim().length === 0) {
+    const text = typeof content === "string" ? content.trim() : "";
+    if (!text && !image) {
       return NextResponse.json(
-        { error: "Content is required" },
+        { error: "Content or image required" },
         { status: 400 }
       );
     }
 
-    if (content.length > 280) {
+    if (text.length > 400) {
       return NextResponse.json(
-        { error: "Post cannot exceed 280 characters" },
+        { error: "Post too long" },
         { status: 400 }
       );
+    }
+
+    let imageData: string | undefined;
+    if (typeof image === "string" && image.startsWith("data:image/")) {
+      if (image.length > MAX_POST_IMAGE) {
+        return NextResponse.json(
+          { error: "Bild zu groß – bitte kleineres wählen" },
+          { status: 400 }
+        );
+      }
+      imageData = image;
     }
 
     const post = await prisma.post.create({
       data: {
-        content: content.trim(),
+        content: text || " ",
+        image: imageData,
         authorId: (session.user as any).id,
       },
       include: {
@@ -113,6 +128,7 @@ export async function POST(req: Request) {
       {
         id: post.id,
         content: post.content,
+        image: post.image,
         createdAt: post.createdAt,
         author: mapAuthor(post.author),
         _count: post._count,

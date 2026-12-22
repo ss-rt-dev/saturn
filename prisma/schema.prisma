@@ -17,11 +17,18 @@ model User {
   banner        String?   @db.Text
   bio           String?
   verified      Boolean   @default(false)
+  premium       Boolean   @default(false)
+  isAdmin       Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
   posts         Post[]
   likes         Like[]
   comments      Comment[]
+  reposts       Repost[]
+  bookmarks     Bookmark[]
+  notifications Notification[] @relation("notif_to")
+  notificationsFrom Notification[] @relation("notif_from")
   followers     Follow[]  @relation("following")
   following     Follow[]  @relation("follower")
 }
@@ -29,13 +36,16 @@ model User {
 model Post {
   id        String    @id @default(cuid())
   content   String
-  image     String?
+  image     String?   @db.Text
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   authorId  String
   author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   likes     Like[]
   comments  Comment[]
+  reposts   Repost[]
+  bookmarks Bookmark[]
+  notifications Notification[]
 }
 
 model Comment {
@@ -60,6 +70,28 @@ model Like {
   @@unique([userId, postId])
 }
 
+model Repost {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String
+  postId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String
+  postId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
 model Follow {
   id          String   @id @default(cuid())
   createdAt   DateTime @default(now())
@@ -69,4 +101,18 @@ model Follow {
   following   User     @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@unique([followerId, followingId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String   // like | follow | comment | repost | system
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    String   // recipient
+  actorId   String?  // who did it
+  postId    String?
+  message   String?
+  user      User     @relation("notif_to", fields: [userId], references: [id], onDelete: Cascade)
+  actor     User?    @relation("notif_from", fields: [actorId], references: [id], onDelete: SetNull)
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
 }

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { extractHashtags, extractMentions } from "@/lib/text";
+import { extractHashtags, extractMentions } from "@/lib/text-parse";
 
 /** Link post to hashtags and bump counts (supports 10k+ distinct tags). */
 export async function linkHashtags(postId: string, content: string) {
@@ -48,7 +48,7 @@ export async function notifyMentions(
         },
       });
     } catch {
-      // ignore duplicates / errors
+      // ignore
     }
   }
 }

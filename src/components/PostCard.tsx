@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 interface Post {
   id: string;
   content: string;
+  image?: string | null;
   createdAt: string;
   author: {
     id: string;
@@ -205,9 +206,21 @@ export default function PostCard({
               {formatTimeAgo(post.createdAt)}
             </span>
           </div>
-          <p className="mt-0.5 text-[15px] whitespace-pre-wrap break-words leading-5">
-            {post.content}
-          </p>
+          {post.content?.trim() && (
+            <p className="mt-0.5 text-[15px] whitespace-pre-wrap break-words leading-5">
+              {post.content}
+            </p>
+          )}
+          {post.image && (
+            <div className="mt-2 rounded-2xl overflow-hidden border border-border">
+              <img
+                src={post.image}
+                alt=""
+                className="w-full max-h-96 object-cover"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+          )}
           <div className="flex items-center justify-between mt-3 max-w-md text-muted">
             <button
               onClick={(e) => {

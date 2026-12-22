@@ -6,7 +6,6 @@ const ADMIN_USER = "saturn";
 const ADMIN_PASS = "Jopo23%?06";
 const BOT_PASS = "BotSaturn2026!";
 
-/** All accounts that must exist in the User table */
 const ACCOUNTS: {
   username: string;
   name: string;
@@ -15,6 +14,8 @@ const ACCOUNTS: {
   verified: boolean;
   premium: boolean;
   isAdmin?: boolean;
+  affiliation?: string | null;
+  verifiedColor?: string | null;
   image: string;
   post: string;
 }[] = [
@@ -26,6 +27,7 @@ const ACCOUNTS: {
     verified: true,
     premium: true,
     isAdmin: true,
+    verifiedColor: "#e8a317",
     image:
       "https://api.dicebear.com/7.x/shapes/svg?seed=saturn&backgroundColor=e8a317",
     post: "Welcome to Saturn 🪐 The rings are open. #Saturn #welcome",
@@ -37,6 +39,8 @@ const ACCOUNTS: {
     bio: "Mars & cars",
     verified: true,
     premium: true,
+    affiliation: "saturn",
+    verifiedColor: "#1d9bf0",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=elon",
     post: "The rings of Saturn look better every day. #space",
   },
@@ -47,6 +51,7 @@ const ACCOUNTS: {
     bio: "Develop. Preview. Ship.",
     verified: true,
     premium: true,
+    affiliation: "saturn",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=vercel",
     post: "Ship faster. Deploy to the edge. #webdev",
   },
@@ -57,6 +62,7 @@ const ACCOUNTS: {
     bio: "The React Framework",
     verified: true,
     premium: true,
+    affiliation: "saturn",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=next",
     post: "App Router + Server Components = 🚀 #nextjs",
   },
@@ -67,6 +73,7 @@ const ACCOUNTS: {
     bio: "How people build software",
     verified: true,
     premium: true,
+    affiliation: "saturn",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=github",
     post: "Build in public. Ship open source. #opensource",
   },
@@ -77,6 +84,7 @@ const ACCOUNTS: {
     bio: "AI research and deployment",
     verified: true,
     premium: true,
+    affiliation: "saturn",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=openai",
     post: "Intelligence is the future. #AI",
   },
@@ -87,6 +95,7 @@ const ACCOUNTS: {
     bio: "Understanding the Universe",
     verified: true,
     premium: true,
+    affiliation: "saturn",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=xai",
     post: "Grok is built by xAI. #AI #Grok",
   },
@@ -97,6 +106,7 @@ const ACCOUNTS: {
     bio: "Explore the universe",
     verified: true,
     premium: true,
+    affiliation: "saturn",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=nasa",
     post: "Saturn's rings never get old. #Saturn #space",
   },
@@ -107,12 +117,12 @@ const ACCOUNTS: {
     bio: "All things space",
     verified: true,
     premium: false,
+    affiliation: "saturn",
     image: "https://api.dicebear.com/7.x/avataaars/svg?seed=space",
     post: "Looking at Titan tonight. #Saturn",
   },
 ];
 
-// 30 explorer bots that follow @saturn
 for (let i = 0; i < 30; i++) {
   ACCOUNTS.push({
     username: `explorer${i}`,
@@ -121,6 +131,7 @@ for (let i = 0; i < 30; i++) {
     bio: `Explorer on Saturn · bot ${i + 1}`,
     verified: false,
     premium: false,
+    affiliation: "saturn",
     image: `https://api.dicebear.com/7.x/bottts/svg?seed=explorer${i}`,
     post: `Hello Saturn from explorer${i} 🪐 #Saturn`,
   });
@@ -150,7 +161,6 @@ async function doEnsure() {
     const adminHash = await bcrypt.hash(ADMIN_PASS, 8);
     const botHash = await bcrypt.hash(BOT_PASS, 6);
 
-    // Who already exists? (1 query)
     const usernames = ACCOUNTS.map((a) => a.username);
     const existing = await prisma.user.findMany({
       where: { username: { in: usernames } },
@@ -161,10 +171,8 @@ async function doEnsure() {
     let created = 0;
     const idByUsername = new Map(existing.map((u) => [u.username, u.id]));
 
-    // Create missing users one by one (same connection, sequential)
     for (const a of ACCOUNTS) {
       if (existingSet.has(a.username)) {
-        // Reset saturn password so login always works
         if (a.username === ADMIN_USER) {
           await prisma.user.update({
             where: { username: ADMIN_USER },
@@ -175,6 +183,7 @@ async function doEnsure() {
               isAdmin: true,
               email: ADMIN_EMAIL,
               name: "Saturn",
+              verifiedColor: "#e8a317",
             },
           });
         }
@@ -194,6 +203,8 @@ async function doEnsure() {
             premium: a.premium,
             isAdmin: !!a.isAdmin,
             image: a.image,
+            affiliation: a.affiliation ?? null,
+            verifiedColor: a.verifiedColor ?? null,
           },
         });
         idByUsername.set(a.username, u.id);
@@ -203,12 +214,10 @@ async function doEnsure() {
           data: { content: a.post, authorId: u.id },
         });
       } catch (e: any) {
-        // unique race – ignore
         console.error("create", a.username, e?.message);
       }
     }
 
-    // Follows: explorers → saturn (few queries)
     const saturnId = idByUsername.get(ADMIN_USER);
     if (saturnId) {
       for (let i = 0; i < 30; i++) {

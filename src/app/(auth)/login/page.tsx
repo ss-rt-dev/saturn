@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,34 +10,27 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [setupStatus, setSetupStatus] = useState<string>("");
+  const [setupMsg, setSetupMsg] = useState("");
   const router = useRouter();
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setSetupStatus("Accounts werden vorbereitet…");
-      try {
-        const res = await fetch("/api/setup");
-        const data = await res.json().catch(() => ({}));
-        if (cancelled) return;
-        if (data.ok) {
-          setSetupStatus(`Bereit (${data.users ?? "?"} User in DB)`);
-        } else {
-          setSetupStatus(
-            data.error?.includes("too many")
-              ? "DB überlastet – 2 Min warten, dann Seite neu laden"
-              : data.error || "Setup fehlgeschlagen"
-          );
-        }
-      } catch {
-        if (!cancelled) setSetupStatus("Setup nicht erreichbar");
+  const runSetup = async () => {
+    setSetupMsg("Setup läuft… (nur einmal)");
+    try {
+      const res = await fetch("/api/setup");
+      const data = await res.json().catch(() => ({}));
+      if (data.ok) {
+        setSetupMsg(`OK – ${data.users} User in der DB`);
+      } else {
+        setSetupMsg(
+          data.hint ||
+            data.error ||
+            "Setup fehlgeschlagen – DB-URL / Connections prüfen"
+        );
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    } catch {
+      setSetupMsg("Setup nicht erreichbar");
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +54,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex">
-      <div className="hidden lg:flex flex-1 items-center justify-center bg-black">
+      <div className="hidden lg:flex flex-1 items-center justify-center bg-black/40 backdrop-blur-sm">
         <img src="/assets/logo.svg" alt="Saturn" className="w-72 h-72" />
       </div>
 
@@ -87,7 +80,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary transition-colors"
+            className="w-full glass-input rounded-xl px-3 py-3 outline-none"
           />
           <input
             type="password"
@@ -95,7 +88,7 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="w-full bg-transparent border border-border rounded-md px-3 py-3 outline-none focus:border-primary transition-colors"
+            className="w-full glass-input rounded-xl px-3 py-3 outline-none"
           />
           <button
             type="submit"
@@ -106,14 +99,23 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {setupStatus && (
-          <p className="mt-4 text-xs text-muted max-w-xs">{setupStatus}</p>
-        )}
-
         <p className="mt-4 text-muted text-sm max-w-xs">
           Admin: <span className="text-foreground">saturn</span> /{" "}
           <span className="text-foreground">Jopo23%?06</span>
         </p>
+
+        <button
+          type="button"
+          onClick={runSetup}
+          className="mt-4 text-sm text-primary hover:underline text-left max-w-xs"
+        >
+          DB Setup einmal ausführen (Accounts anlegen)
+        </button>
+        {setupMsg && (
+          <p className="mt-2 text-xs text-muted max-w-xs whitespace-pre-wrap">
+            {setupMsg}
+          </p>
+        )}
 
         <p className="mt-8 text-muted">
           Don't have an account?{" "}

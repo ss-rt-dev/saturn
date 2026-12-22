@@ -19,6 +19,7 @@ export async function GET(
         name: true,
         username: true,
         image: true,
+        banner: true,
         bio: true,
         verified: true,
         createdAt: true,

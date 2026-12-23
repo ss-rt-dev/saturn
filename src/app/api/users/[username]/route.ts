@@ -5,6 +5,33 @@ import { prisma } from "@/lib/prisma";
 
 const SATURN_FOLLOWERS_DISPLAY = 1_400_000;
 
+function mapAuthor(a: any) {
+  return {
+    id: a.id,
+    name: a.name,
+    username: a.username,
+    verified: a.verified,
+    premium: a.premium,
+    verifiedColor: a.verifiedColor,
+    affiliation: a.affiliation,
+    image: a.image
+      ? `/api/avatar/${a.username}?t=${a.updatedAt.getTime()}`
+      : null,
+  };
+}
+
+const authorSelect = {
+  id: true,
+  name: true,
+  username: true,
+  image: true,
+  verified: true,
+  premium: true,
+  verifiedColor: true,
+  affiliation: true,
+  updatedAt: true,
+};
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ username: string }> }
@@ -45,7 +72,6 @@ export async function GET(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Total likes / reposts received on their posts
     const [likesOnPosts, repostsOnPosts] = await Promise.all([
       prisma.like.count({ where: { post: { authorId: user.id } } }),
       prisma.repost.count({ where: { post: { authorId: user.id } } }),
@@ -67,46 +93,64 @@ export async function GET(
     const posts = await prisma.post.findMany({
       where: { authorId: user.id },
       include: {
-        author: {
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            image: true,
-            verified: true,
-            premium: true,
-            verifiedColor: true,
-            affiliation: true,
-            updatedAt: true,
-          },
-        },
-        likes: true,
+        author: { select: authorSelect },
+        likes: meId ? { where: { userId: meId }, select: { id: true } } : false,
+        reposts: meId
+          ? { where: { userId: meId }, select: { id: true } }
+          : false,
         _count: { select: { likes: true, comments: true, reposts: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
     });
 
+    const userReposts = await prisma.repost.findMany({
+      where: { userId: user.id },
+      include: {
+        post: {
+          include: {
+            author: { select: authorSelect },
+            likes: meId
+              ? { where: { userId: meId }, select: { id: true } }
+              : false,
+            reposts: meId
+              ? { where: { userId: meId }, select: { id: true } }
+              : false,
+            _count: { select: { likes: true, comments: true, reposts: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+
     const t = user.updatedAt.getTime();
-    const postsWithLiked = posts.map((p) => ({
+
+    const postsMapped = posts.map((p) => ({
       id: p.id,
       content: p.content,
+      image: p.image,
       createdAt: p.createdAt,
-      author: {
-        id: p.author.id,
-        name: p.author.name,
-        username: p.author.username,
-        verified: p.author.verified,
-        premium: p.author.premium,
-        verifiedColor: p.author.verifiedColor,
-        affiliation: p.author.affiliation,
-        image: p.author.image
-          ? `/api/avatar/${p.author.username}?t=${p.author.updatedAt.getTime()}`
-          : null,
-      },
+      author: mapAuthor(p.author),
       _count: p._count,
-      likedByMe: meId ? p.likes.some((l) => l.userId === meId) : false,
+      likedByMe: meId ? (p.likes as any[]).length > 0 : false,
+      repostedByMe: meId ? (p.reposts as any[]).length > 0 : false,
     }));
+
+    const repostsMapped = userReposts
+      .filter((r) => r.post)
+      .map((r) => ({
+        id: r.post.id,
+        content: r.post.content,
+        image: r.post.image,
+        createdAt: r.post.createdAt,
+        repostedAt: r.createdAt,
+        isRepost: true,
+        author: mapAuthor(r.post.author),
+        _count: r.post._count,
+        likedByMe: meId ? (r.post.likes as any[]).length > 0 : false,
+        repostedByMe: meId ? (r.post.reposts as any[]).length > 0 : false,
+      }));
 
     const followersCount =
       user.username === "saturn"
@@ -131,12 +175,13 @@ export async function GET(
           following: user._count.following,
           posts: user._count.posts,
           likes: likesOnPosts,
-          reposts: repostsOnPosts,
+          reposts: user._count.reposts,
         },
         isFollowing,
         isMe: meId === user.id,
       },
-      posts: postsWithLiked,
+      posts: postsMapped,
+      reposts: repostsMapped,
     });
   } catch (error) {
     console.error(error);

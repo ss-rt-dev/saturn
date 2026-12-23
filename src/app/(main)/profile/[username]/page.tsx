@@ -33,6 +33,8 @@ export default function UserProfilePage() {
   const { data: session, status } = useSession();
   const [user, setUser] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
+  const [reposts, setReposts] = useState<any[]>([]);
+  const [tab, setTab] = useState<"posts" | "reposts">("posts");
   const [loading, setLoading] = useState(true);
   const [following, setFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -44,7 +46,8 @@ export default function UserProfilePage() {
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
-        setPosts(data.posts);
+        setPosts(data.posts || []);
+        setReposts(data.reposts || []);
         setFollowing(!!data.user.isFollowing);
         setBust(Date.now());
       } else {
@@ -124,6 +127,7 @@ export default function UserProfilePage() {
 
   const hasImage = !!user.image;
   const hasBanner = !!user.banner;
+  const list = tab === "posts" ? posts : reposts;
 
   return (
     <div>
@@ -148,7 +152,7 @@ export default function UserProfilePage() {
         </div>
       </div>
 
-      <div className="h-32 sm:h-48 bg-gradient-to-r from-primary/30 to-indigo-700/30 relative overflow-hidden">
+      <div className="h-32 sm:h-48 bg-gradient-to-r from-primary/20 to-amber-900/30 relative overflow-hidden">
         {hasBanner && (
           <img
             src={`/api/banner/${user.username}?t=${bust}`}
@@ -156,13 +160,14 @@ export default function UserProfilePage() {
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
         <div className="absolute -bottom-12 left-4 z-10">
-          <img
-            src={avatarUrl(user.username, hasImage, bust)}
-            alt=""
-            className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-background bg-gray-800 object-cover ring-2 ring-white/20"
-          />
+          <div className="avatar-ring w-24 h-24 sm:w-28 sm:h-28 border-4 border-[var(--background)] ring-2 ring-primary/30">
+            <img
+              src={avatarUrl(user.username, hasImage, bust)}
+              alt=""
+            />
+          </div>
         </div>
       </div>
 
@@ -171,7 +176,7 @@ export default function UserProfilePage() {
           {user.isMe ? (
             <Link
               href="/settings/profile"
-              className="glass-panel rounded-full px-4 py-1.5 font-bold text-sm hover:bg-white/10 transition-colors"
+              className="btn-outline px-4 py-1.5 text-sm"
             >
               Profil bearbeiten
             </Link>
@@ -179,10 +184,10 @@ export default function UserProfilePage() {
             <button
               onClick={toggleFollow}
               disabled={followBusy}
-              className={`rounded-full px-4 py-1.5 font-bold text-sm transition-colors ${
+              className={`rounded-xl px-4 py-1.5 font-bold text-sm transition-colors ${
                 following
-                  ? "glass-panel hover:border-red-500 hover:text-red-500"
-                  : "bg-white text-black hover:bg-gray-200"
+                  ? "btn-outline hover:border-red-500 hover:text-red-500"
+                  : "btn-primary"
               }`}
             >
               {following ? "Folge ich" : "Folgen"}
@@ -242,20 +247,44 @@ export default function UserProfilePage() {
         </div>
       </div>
 
-      <div className="border-b border-white/10 flex glass-header">
-        <button className="flex-1 py-3 font-bold relative hover:bg-white/5">
+      <div className="border-b border-border flex glass-header">
+        <button
+          onClick={() => setTab("posts")}
+          className="flex-1 py-3 font-semibold relative hover:bg-white/5 text-sm"
+        >
           Posts
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-1 bg-primary rounded-full" />
+          {tab === "posts" && (
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-primary rounded-full" />
+          )}
+        </button>
+        <button
+          onClick={() => setTab("reposts")}
+          className="flex-1 py-3 font-semibold relative hover:bg-white/5 text-sm"
+        >
+          Reposts
+          {tab === "reposts" && (
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-primary rounded-full" />
+          )}
         </button>
       </div>
 
-      {posts.length === 0 ? (
+      {list.length === 0 ? (
         <div className="text-center py-16 text-muted px-4">
-          <p className="text-xl font-bold mb-2 text-foreground">Noch keine Posts</p>
+          <p className="text-xl font-bold mb-2 text-foreground">
+            {tab === "posts" ? "Noch keine Posts" : "Noch keine Reposts"}
+          </p>
         </div>
       ) : (
-        posts.map((post) => (
-          <PostCard key={post.id} post={post} onUpdate={load} />
+        list.map((post) => (
+          <div key={`${tab}-${post.id}`}>
+            {post.isRepost && (
+              <p className="px-4 pt-2 text-xs text-muted flex items-center gap-1">
+                <Repeat2 className="w-3 h-3" />
+                {user.name} hat repostet
+              </p>
+            )}
+            <PostCard post={post} onUpdate={load} />
+          </div>
         ))
       )}
     </div>

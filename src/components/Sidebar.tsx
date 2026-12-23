@@ -14,6 +14,7 @@ import {
   LogOut,
   PenSquare,
   Settings,
+  Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -23,6 +24,8 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const { t } = useI18n();
+  const user = session?.user as any;
+  const isAdmin = !!user?.isAdmin || user?.username === "saturn";
 
   const navItems = [
     { href: "/", icon: Home, label: t("home") },
@@ -35,18 +38,25 @@ export default function Sidebar() {
     { href: "/settings", icon: Settings, label: t("settings") },
   ];
 
+  if (isAdmin) {
+    navItems.push({ href: "/admin", icon: Shield, label: "Admin" });
+  }
+
   return (
-    <header className="hidden md:flex flex-col h-screen sticky top-0 w-[68px] xl:w-[275px] px-1 xl:px-2 py-1 shrink-0 bg-black">
+    <header className="hidden md:flex flex-col h-screen sticky top-0 w-[72px] xl:w-[260px] px-2 py-3 shrink-0 border-r border-border bg-[var(--surface)]">
       <div className="flex flex-col h-full justify-between">
         <div>
           <Link
             href="/"
-            className="flex items-center justify-center w-[50px] h-[50px] rounded-full hover:bg-white/10 transition-colors mb-1"
+            className="flex items-center gap-2 px-2 mb-4"
           >
-            <img src="/assets/logo.svg" alt="Saturn" className="w-8 h-8" />
+            <img src="/assets/logo.svg" alt="Saturn" className="w-9 h-9" />
+            <span className="hidden xl:inline font-bold text-lg tracking-tight text-primary">
+              Saturn
+            </span>
           </Link>
 
-          <nav className="mt-1 space-y-0.5">
+          <nav className="space-y-0.5">
             {navItems.map((item) => {
               const isActive =
                 item.href === "/"
@@ -58,12 +68,13 @@ export default function Sidebar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-5 px-3 xl:px-4 py-3 rounded-full text-xl transition-colors hover:bg-white/10",
-                    isActive && "font-bold"
+                    "nav-item",
+                    isActive && "active",
+                    item.href === "/admin" && "text-primary"
                   )}
                 >
-                  <Icon className="w-7 h-7 shrink-0" strokeWidth={isActive ? 2.5 : 1.8} />
-                  <span className="hidden xl:inline">{item.label}</span>
+                  <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.4 : 1.8} />
+                  <span className="hidden xl:inline text-[15px]">{item.label}</span>
                 </Link>
               );
             })}
@@ -71,9 +82,9 @@ export default function Sidebar() {
 
           <Link
             href="/#compose"
-            className="mt-4 w-full btn-primary py-3 px-3 xl:px-4 text-lg flex items-center justify-center gap-2"
+            className="mt-4 w-full btn-primary py-2.5 px-3 text-sm flex items-center justify-center gap-2"
           >
-            <PenSquare className="w-5 h-5 xl:hidden" />
+            <PenSquare className="w-4 h-4 xl:hidden" />
             <span className="hidden xl:inline">{t("post")}</span>
           </Link>
         </div>
@@ -81,30 +92,29 @@ export default function Sidebar() {
         {session?.user && (
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="flex items-center gap-3 p-2 xl:p-3 rounded-full hover:bg-white/10 transition-colors mb-3 w-full text-left"
+            className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors mb-1 w-full text-left"
           >
-            <img
-              src={
-                session.user.image ||
-                `https://api.dicebear.com/7.x/avataaars/svg?seed=${(session.user as any).username || session.user.name}`
-              }
-              alt=""
-              className="w-10 h-10 rounded-full bg-neutral-800 shrink-0 object-cover"
-            />
+            <div className="avatar-ring w-9 h-9">
+              <img
+                src={
+                  session.user.image ||
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.username || session.user.name}`
+                }
+                alt=""
+              />
+            </div>
             <div className="hidden xl:block flex-1 min-w-0">
-              <p className="font-bold text-sm truncate flex items-center gap-1">
+              <p className="font-semibold text-sm truncate flex items-center gap-1">
                 {session.user.name}
                 <VerifiedBadge
-                  verified={(session.user as any).verified}
-                  premium={(session.user as any).premium}
+                  verified={user?.verified}
+                  premium={user?.premium}
                   size={14}
                 />
               </p>
-              <p className="text-muted text-sm truncate">
-                @{(session.user as any).username}
-              </p>
+              <p className="text-muted text-xs truncate">@{user?.username}</p>
             </div>
-            <LogOut className="w-5 h-5 text-muted hidden xl:block shrink-0" />
+            <LogOut className="w-4 h-4 text-muted hidden xl:block shrink-0" />
           </button>
         )}
       </div>

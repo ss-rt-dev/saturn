@@ -1,6 +1,10 @@
 /**
- * Build-time: set DATABASE_URL from SATURN_DB* / SATURN_* / postgres envs.
+ * Build-time: resolve Neon/Postgres URL and write DATABASE_URL for Prisma.
+ * Must write to .env because shell && prisma is a new process.
  */
+const fs = require("fs");
+const path = require("path");
+
 const env = process.env;
 const candidates = [];
 
@@ -45,10 +49,23 @@ try {
   if (!u.searchParams.has("sslmode")) u.searchParams.set("sslmode", "require");
   url = u.toString();
 } catch {
-  // keep
+  // keep original
 }
 
 process.env.DATABASE_URL = url;
+
+// Prisma CLI loads .env from cwd — write so subsequent shell commands see it
+const envPath = path.join(process.cwd(), ".env");
+let existing = "";
+try {
+  existing = fs.readFileSync(envPath, "utf8");
+} catch {}
+
+const lines = existing
+  .split("\n")
+  .filter((l) => l && !l.startsWith("DATABASE_URL="));
+lines.push(`DATABASE_URL="${url.replace(/"/g, "\\\"")}"`);
+fs.writeFileSync(envPath, lines.join("\n") + "\n");
 
 let host = "?";
 try {

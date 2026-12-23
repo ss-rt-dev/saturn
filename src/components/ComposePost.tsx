@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import {
   ImageIcon,
@@ -8,6 +8,8 @@ import {
   Calendar,
   MapPin,
   X,
+  Hash,
+  AtSign,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { fileToDataUrl } from "@/lib/image";
@@ -17,6 +19,10 @@ const EMOJIS = [
   "🪐","❤️","💜","🙌","👏","🎉","🤣","😭","👍","👀",
   "🎮","⚽","🎵","🍕","☕","🌙","⭐","💪","🫶","🥳",
 ];
+
+type Suggest =
+  | { type: "user"; username: string; name: string | null; image?: string | null }
+  | { type: "tag"; tag: string; count?: number };
 
 export default function ComposePost({ onPost }: { onPost?: () => void }) {
   const { data: session } = useSession();
@@ -29,11 +35,104 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
   const [location, setLocation] = useState("");
   const [locBusy, setLocBusy] = useState(false);
   const [error, setError] = useState("");
+  const [suggest, setSuggest] = useState<Suggest[]>([]);
+  const [suggestMode, setSuggestMode] = useState<"user" | "tag" | null>(null);
+  const [triggerStart, setTriggerStart] = useState(-1);
   const fileRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const router = useRouter();
 
   if (!session) return null;
+
+  const detectTrigger = (value: string, caret: number) => {
+    const before = value.slice(0, caret);
+    const at = before.lastIndexOf("@");
+    const hash = before.lastIndexOf("#");
+    const spaceAt = before.lastIndexOf(" ");
+    const nlAt = before.lastIndexOf("\n");
+    const boundary = Math.max(spaceAt, nlAt);
+
+    if (at > boundary && at >= hash) {
+      const q = before.slice(at + 1);
+      if (!/\s/.test(q) && q.length <= 24) {
+        return { mode: "user" as const, start: at, q };
+      }
+    }
+    if (hash > boundary) {
+      const q = before.slice(hash + 1);
+      if (!/\s/.test(q) && q.length <= 40) {
+        return { mode: "tag" as const, start: hash, q };
+      }
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const caret = el.selectionStart ?? content.length;
+    const hit = detectTrigger(content, caret);
+    if (!hit) {
+      setSuggest([]);
+      setSuggestMode(null);
+      setTriggerStart(-1);
+      return;
+    }
+    setSuggestMode(hit.mode);
+    setTriggerStart(hit.start);
+    const t = setTimeout(async () => {
+      try {
+        if (hit.mode === "user") {
+          const res = await fetch(
+            `/api/search?q=${encodeURIComponent(hit.q || "a")}`
+          );
+          const data = await res.json();
+          setSuggest(
+            (data.users || []).slice(0, 6).map((u: any) => ({
+              type: "user" as const,
+              username: u.username,
+              name: u.name,
+              image: u.image,
+            }))
+          );
+        } else {
+          const res = await fetch("/api/hashtags/trending");
+          const data = await res.json();
+          const q = hit.q.toLowerCase();
+          setSuggest(
+            (data.tags || [])
+              .filter((t: any) => !q || t.tag.toLowerCase().includes(q))
+              .slice(0, 6)
+              .map((t: any) => ({
+                type: "tag" as const,
+                tag: t.tag,
+                count: t.count,
+              }))
+          );
+        }
+      } catch {
+        setSuggest([]);
+      }
+    }, 120);
+    return () => clearTimeout(t);
+  }, [content]);
+
+  const applySuggest = (item: Suggest) => {
+    const el = textareaRef.current;
+    if (!el || triggerStart < 0) return;
+    const caret = el.selectionStart ?? content.length;
+    const insert =
+      item.type === "user" ? `@${item.username} ` : `#${item.tag} `;
+    const next = content.slice(0, triggerStart) + insert + content.slice(caret);
+    setContent(next);
+    setSuggest([]);
+    setSuggestMode(null);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = triggerStart + insert.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   const insertEmoji = (emoji: string) => {
     const el = textareaRef.current;
@@ -76,19 +175,10 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
     }
     setLocBusy(true);
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          // reverse geocode via open-meteo style free endpoint isn't always available;
-          // keep coords readable
-          setLocation(
-            `${latitude.toFixed(2)}°, ${longitude.toFixed(2)}°`
-          );
-        } catch {
-          setLocation("In der Nähe");
-        } finally {
-          setLocBusy(false);
-        }
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setLocation(`${latitude.toFixed(2)}°, ${longitude.toFixed(2)}°`);
+        setLocBusy(false);
       },
       () => {
         setLocation("Irgendwo auf Saturn 🪐");
@@ -104,7 +194,9 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
     setError("");
     try {
       let finalContent = content.trim();
-      if (location) finalContent = finalContent + (finalContent ? "\n" : "") + `📍 ${location}`;
+      if (location)
+        finalContent =
+          finalContent + (finalContent ? "\n" : "") + `📍 ${location}`;
       if (scheduleAt) {
         finalContent =
           finalContent +
@@ -128,13 +220,13 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
         setScheduleAt("");
         setShowEmoji(false);
         setShowSchedule(false);
+        setSuggest([]);
         onPost?.();
         router.refresh();
       } else {
         setError(data.error || "Posten fehlgeschlagen");
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
       setError("Netzwerkfehler");
     } finally {
       setLoading(false);
@@ -149,24 +241,82 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
   return (
     <div id="compose" className="border-b border-border px-4 py-3">
       <div className="flex gap-3">
-        <img
-          src={
-            session.user?.image ||
-            `https://api.dicebear.com/7.x/avataaars/svg?seed=${(session.user as any)?.username || session.user?.name}`
-          }
-          alt=""
-          className="w-10 h-10 rounded-full bg-gray-800 object-cover"
-        />
-        <div className="flex-1 min-w-0">
+        <div className="avatar-ring w-10 h-10">
+          <img
+            src={
+              session.user?.image ||
+              `https://api.dicebear.com/7.x/avataaars/svg?seed=${(session.user as any)?.username || session.user?.name}`
+            }
+            alt=""
+          />
+        </div>
+        <div className="flex-1 min-w-0 relative">
           <textarea
             ref={textareaRef}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="What is happening?!"
-            className="w-full bg-transparent text-xl placeholder:text-muted outline-none resize-none min-h-[60px]"
+            placeholder="Was passiert gerade?"
+            className="w-full bg-transparent text-lg placeholder:text-muted outline-none resize-none min-h-[60px]"
             maxLength={280}
             rows={2}
           />
+
+          {suggest.length > 0 && suggestMode && (
+            <div className="absolute left-0 right-0 z-20 mt-1 glass-panel shadow-xl max-h-56 overflow-y-auto">
+              <p className="px-3 py-1.5 text-[11px] text-muted border-b border-border flex items-center gap-1">
+                {suggestMode === "user" ? (
+                  <>
+                    <AtSign className="w-3 h-3" /> Nutzer erwähnen
+                  </>
+                ) : (
+                  <>
+                    <Hash className="w-3 h-3" /> Hashtag
+                  </>
+                )}
+              </p>
+              {suggest.map((item) =>
+                item.type === "user" ? (
+                  <button
+                    key={item.username}
+                    type="button"
+                    onClick={() => applySuggest(item)}
+                    className="w-full flex items-center gap-2 px-3 py-2 hover:bg-white/5 text-left"
+                  >
+                    <div className="avatar-ring w-8 h-8">
+                      <img
+                        src={
+                          item.image ||
+                          `https://api.dicebear.com/7.x/avataaars/svg?seed=${item.username}`
+                        }
+                        alt=""
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm truncate">
+                        {item.name || item.username}
+                      </p>
+                      <p className="text-muted text-xs">@{item.username}</p>
+                    </div>
+                  </button>
+                ) : (
+                  <button
+                    key={item.tag}
+                    type="button"
+                    onClick={() => applySuggest(item)}
+                    className="w-full flex items-center gap-2 px-3 py-2 hover:bg-white/5 text-left"
+                  >
+                    <Hash className="w-4 h-4 text-primary" />
+                    <div>
+                      <p className="font-semibold text-sm">#{item.tag}</p>
+                      {item.count != null && (
+                        <p className="text-muted text-xs">{item.count} Posts</p>
+                      )}
+                    </div>
+                  </button>
+                )
+              )}
+            </div>
+          )}
 
           {image && (
             <div className="relative mt-2 rounded-2xl overflow-hidden border border-border max-h-80">
@@ -245,7 +395,7 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="p-2 rounded-full hover:bg-primary/10 transition-colors"
+                className="p-2 rounded-full hover:bg-primary/10"
                 title="Bild"
               >
                 <ImageIcon className="w-5 h-5" />
@@ -263,7 +413,7 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
                   setShowEmoji((v) => !v);
                   setShowSchedule(false);
                 }}
-                className={`p-2 rounded-full hover:bg-primary/10 transition-colors ${showEmoji ? "bg-primary/10" : ""}`}
+                className={`p-2 rounded-full hover:bg-primary/10 ${showEmoji ? "bg-primary/10" : ""}`}
                 title="Emoji"
               >
                 <Smile className="w-5 h-5" />
@@ -274,7 +424,7 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
                   setShowSchedule((v) => !v);
                   setShowEmoji(false);
                 }}
-                className={`p-2 rounded-full hover:bg-primary/10 transition-colors ${showSchedule ? "bg-primary/10" : ""}`}
+                className={`p-2 rounded-full hover:bg-primary/10 ${showSchedule ? "bg-primary/10" : ""}`}
                 title="Planen"
               >
                 <Calendar className="w-5 h-5" />
@@ -283,7 +433,7 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
                 type="button"
                 onClick={addLocation}
                 disabled={locBusy}
-                className={`p-2 rounded-full hover:bg-primary/10 transition-colors ${location ? "bg-primary/10" : ""}`}
+                className={`p-2 rounded-full hover:bg-primary/10 ${location ? "bg-primary/10" : ""}`}
                 title="Standort"
               >
                 <MapPin className="w-5 h-5" />
@@ -302,7 +452,7 @@ export default function ComposePost({ onPost }: { onPost?: () => void }) {
               <button
                 onClick={handleSubmit}
                 disabled={!canPost}
-                className="bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold px-4 py-1.5 rounded-full text-sm transition-colors"
+                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed px-4 py-1.5 text-sm"
               >
                 {loading ? "Posting…" : "Post"}
               </button>

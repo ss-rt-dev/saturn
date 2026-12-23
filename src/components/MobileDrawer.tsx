@@ -26,6 +26,7 @@ export default function MobileDrawer({
   const [followers, setFollowers] = useState(0);
 
   const user = session?.user as any;
+  const isAdmin = !!user?.isAdmin || user?.username === "saturn";
 
   useEffect(() => {
     if (!open || !user?.username) return;
@@ -57,7 +58,7 @@ export default function MobileDrawer({
     { href: "/settings/profile", icon: Settings, label: "Einstellungen" },
   ];
 
-  if (user.isAdmin) {
+  if (isAdmin) {
     items.splice(1, 0, {
       href: "/admin",
       icon: Shield,
@@ -72,17 +73,18 @@ export default function MobileDrawer({
         onClick={onClose}
         aria-label="Schließen"
       />
-      <aside className="absolute left-0 top-0 bottom-0 w-[80%] max-w-xs bg-background border-r border-border overflow-y-auto">
+      <aside className="absolute left-0 top-0 bottom-0 w-[80%] max-w-xs bg-[var(--surface)] border-r border-border overflow-y-auto">
         <div className="p-4 flex items-start justify-between">
           <div>
-            <img
-              src={
-                user.image ||
-                `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`
-              }
-              alt=""
-              className="w-12 h-12 rounded-full object-cover bg-gray-800"
-            />
+            <div className="avatar-ring w-12 h-12">
+              <img
+                src={
+                  user.image ||
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`
+                }
+                alt=""
+              />
+            </div>
             <p className="font-bold mt-3 flex items-center gap-1 flex-wrap">
               {user.name}
               {user.verified && (
@@ -100,7 +102,7 @@ export default function MobileDrawer({
             <p className="text-muted text-sm">@{user.username}</p>
             <div className="flex gap-3 mt-2 text-sm">
               <Link
-                href={`/profile/${user.username}`}
+                href={`/profile/${user.username}/following`}
                 onClick={onClose}
                 className="hover:underline"
               >
@@ -108,7 +110,7 @@ export default function MobileDrawer({
                 <span className="text-muted">Folge ich</span>
               </Link>
               <Link
-                href={`/profile/${user.username}`}
+                href={`/profile/${user.username}/followers`}
                 onClick={onClose}
                 className="hover:underline"
               >

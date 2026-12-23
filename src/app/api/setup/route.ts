@@ -8,7 +8,6 @@ export const maxDuration = 60;
 
 export async function GET() {
   try {
-    // Detect missing DATABASE_URL early
     const hasUrl =
       process.env.DATABASE_URL ||
       Object.keys(process.env).some(
@@ -29,7 +28,6 @@ export async function GET() {
       );
     }
 
-    // Tables missing?
     try {
       await prisma.user.findFirst({ select: { id: true } });
     } catch (e: any) {
@@ -68,10 +66,12 @@ export async function GET() {
     if (!result.ok) {
       return NextResponse.json(
         {
-          ...result,
-          hint:
-            result.hint ||
-            "Redeploy (db push) und SATURN_DB Pooler-URL prüfen.",
+          ok: false,
+          users: result.users,
+          created: result.created,
+          saturn: result.saturn,
+          error: result.error || "Seed fehlgeschlagen",
+          hint: "Redeploy (db push) und SATURN_DB Pooler-URL prüfen.",
         },
         { status: 500 }
       );

@@ -4,7 +4,7 @@ import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "Saturn",
-  description: "What's happening on Saturn",
+  description: "Saturn – Social",
   icons: {
     icon: [{ url: "/assets/logo.svg", type: "image/svg+xml" }],
     apple: "/assets/logo.svg",
@@ -14,16 +14,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="de">
       <head>
         <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/assets/logo.svg" />
       </head>
-      <body className="antialiased bg-black text-white">
+      <body className="antialiased bg-background text-foreground">
         <Providers>{children}</Providers>
       </body>
     </html>

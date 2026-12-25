@@ -9,18 +9,44 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#000000",
-        foreground: "#ffffff",
-        muted: "#71767b",
-        border: "#2f3336",
-        primary: {
-          DEFAULT: "#ffffff",
-          hover: "#e7e9ea",
+        background: "#09090b",
+        foreground: "#fafafa",
+        muted: {
+          DEFAULT: "#a1a1aa",
+          foreground: "#71717a",
         },
-        card: "#16181c",
-        hover: "#080808",
-        danger: "#f4212e",
-        success: "#00ba7c",
+        border: "#27272a",
+        primary: {
+          DEFAULT: "#f59e0b",
+          hover: "#fbbf24",
+          foreground: "#09090b",
+        },
+        card: "#18181b",
+        surface: "#0c0c0e",
+        hover: "#1c1c1f",
+        danger: "#ef4444",
+        success: "#22c55e",
+        ring: "#f59e0b",
+      },
+      fontFamily: {
+        sans: [
+          "ui-sans-serif",
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif",
+        ],
+      },
+      boxShadow: {
+        soft: "0 0 0 1px rgba(255,255,255,0.04), 0 8px 24px rgba(0,0,0,0.4)",
+        glow: "0 0 24px rgba(245,158,11,0.15)",
+      },
+      borderRadius: {
+        xl: "1rem",
+        "2xl": "1.25rem",
       },
     },
   },

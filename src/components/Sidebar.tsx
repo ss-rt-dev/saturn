@@ -38,20 +38,13 @@ export default function Sidebar() {
     { href: "/settings", icon: Settings, label: t("settings") },
   ];
 
-  if (isAdmin) {
-    navItems.push({ href: "/admin", icon: Shield, label: "Admin" });
-  }
-
   return (
-    <header className="hidden md:flex flex-col h-screen sticky top-0 w-[72px] xl:w-[260px] px-2 py-3 shrink-0 border-r border-border bg-[var(--surface)]">
+    <header className="hidden md:flex flex-col h-screen sticky top-0 w-[72px] xl:w-[240px] px-2 py-4 shrink-0 border-r border-border bg-surface">
       <div className="flex flex-col h-full justify-between">
         <div>
-          <Link
-            href="/"
-            className="flex items-center gap-2 px-2 mb-4"
-          >
-            <img src="/assets/logo.svg" alt="Saturn" className="w-9 h-9" />
-            <span className="hidden xl:inline font-bold text-lg tracking-tight text-primary">
+          <Link href="/" className="flex items-center gap-2.5 px-2 mb-5">
+            <img src="/assets/logo.svg" alt="Saturn" className="w-8 h-8" />
+            <span className="hidden xl:inline font-bold text-base tracking-tight">
               Saturn
             </span>
           </Link>
@@ -67,22 +60,33 @@ export default function Sidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={cn(
-                    "nav-item",
-                    isActive && "active",
-                    item.href === "/admin" && "text-primary"
-                  )}
+                  className={cn("sa-nav", isActive && "sa-nav-active")}
                 >
                   <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.4 : 1.8} />
-                  <span className="hidden xl:inline text-[15px]">{item.label}</span>
+                  <span className="hidden xl:inline">{item.label}</span>
                 </Link>
               );
             })}
+
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className={cn(
+                  "sa-nav mt-2 border border-primary/20",
+                  pathname.startsWith("/admin") && "sa-nav-active"
+                )}
+              >
+                <Shield className="w-5 h-5 shrink-0 text-primary" />
+                <span className="hidden xl:inline text-primary font-semibold">
+                  Admin
+                </span>
+              </Link>
+            )}
           </nav>
 
           <Link
             href="/#compose"
-            className="mt-4 w-full btn-primary py-2.5 px-3 text-sm flex items-center justify-center gap-2"
+            className="mt-4 w-full sa-btn-primary py-2.5 flex items-center justify-center gap-2"
           >
             <PenSquare className="w-4 h-4 xl:hidden" />
             <span className="hidden xl:inline">{t("post")}</span>
@@ -92,9 +96,9 @@ export default function Sidebar() {
         {session?.user && (
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors mb-1 w-full text-left"
+            className="flex items-center gap-3 p-2 rounded-xl hover:bg-hover transition-colors w-full text-left"
           >
-            <div className="avatar-ring w-9 h-9">
+            <div className="sa-avatar w-9 h-9">
               <img
                 src={
                   session.user.image ||
